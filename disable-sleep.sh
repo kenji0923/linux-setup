@@ -16,4 +16,4 @@ fi
 readonly kTarget="$1"
 readonly kUnits="sleep.target suspend.target hibernate.target hybrid-sleep.target"
 
-ssh -t -x "${kTarget}" "sudo systemctl mask ${kUnits} && systemctl is-enabled ${kUnits}; true"
+ssh -t -x -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 "${kTarget}" "sudo systemctl mask ${kUnits} && systemctl is-enabled ${kUnits}; true"
