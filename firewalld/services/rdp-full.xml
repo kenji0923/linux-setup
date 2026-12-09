@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>RDP (TCP+UDP)</short>
+  <description>Remote Desktop Protocol on TCP and UDP. The built-in "rdp" service opens TCP only.</description>
+  <port protocol="tcp" port="3389"/>
+  <port protocol="udp" port="3389"/>
+</service>

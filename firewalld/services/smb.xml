@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>SMB</short>
+  <description>SMB file sharing over direct TCP (port 445 only, no NetBIOS).</description>
+  <port protocol="tcp" port="445"/>
+</service>
