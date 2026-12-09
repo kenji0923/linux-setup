@@ -49,3 +49,23 @@ To close a port again:
 sudo firewall-cmd --permanent --zone=public --remove-service=rustdesk
 sudo firewall-cmd --reload
 ```
+
+### Testing the open ports
+
+A port that the firewall opens but no program uses looks closed from outside
+(`Connection refused`). To test the firewall anyway,
+`firewalld/listen-open-ports.sh` listens on every such port of the active
+zones until Ctrl-C: TCP connections get a short banner, and UDP datagrams an
+answer, so that a scanner reports both as open. Ports already in use are left
+alone.
+
+```
+./firewalld/listen-open-ports.sh             # this machine
+./firewalld/listen-open-ports.sh user@host   # remote host
+```
+
+Then scan from another machine, for example:
+
+```
+nmap -Pn -p T:445,3389,21118,U:3389 -sS -sU host
+```
