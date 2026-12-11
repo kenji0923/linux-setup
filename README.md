@@ -69,3 +69,29 @@ Then scan from another machine, for example:
 ```
 nmap -Pn -p T:445,3389,21118,U:3389 -sS -sU host
 ```
+
+## benchmark/
+
+The scripts run on this machine or on a remote host over ssh, install what
+they need (stress-ng and 7zip from EPEL, fio), and save their results under
+`benchmark/results/` here, which git ignores.
+
+### cpu-thermal.sh: does the cooler keep up?
+
+Loads every CPU thread with stress-ng until the temperature settles, logging
+CPU temperatures, clock and package power every second: 60 s idle, 20 min of
+load, 120 s cool-down.
+
+```
+./benchmark/cpu-thermal.sh linux2            # defaults
+./benchmark/cpu-thermal.sh -m 30 linux2      # 30 minutes of load
+```
+
+The summary compares idle, the first minute of load and the steady state (the
+last quarter of the load), and gives a verdict: OK, thermal limit reached
+(95 C Tctl on AMD Ryzen: the CPU held its clock down), or a clock drop without
+reaching the limit (a power limit rather than cooling). The CSV can be
+plotted to see the curves. Fan speeds are logged only where the kernel has a
+driver for the board's Super I/O chip, which the AlmaLinux kernel lacks for
+the boards of linux0 and linux2.
+
