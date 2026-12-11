@@ -95,3 +95,13 @@ plotted to see the curves. Fan speeds are logged only where the kernel has a
 driver for the board's Super I/O chip, which the AlmaLinux kernel lacks for
 the boards of linux0 and linux2.
 
+### ssd-speed.sh: drive speed
+
+Measures with fio in the manner of CrystalDiskMark: sequential 1 MiB at queue
+depth 8 and 1, random 4 KiB at queue depth 32 and 1, read and write, with
+direct I/O. Writes and then removes a test file in the given directory.
+
+```
+./benchmark/ssd-speed.sh linux2                       # /var/tmp, 4G
+./benchmark/ssd-speed.sh -d /mnt/data -s 8G linux2    # another drive
+```
