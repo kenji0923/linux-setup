@@ -105,3 +105,22 @@ direct I/O. Writes and then removes a test file in the given directory.
 ./benchmark/ssd-speed.sh linux2                       # /var/tmp, 4G
 ./benchmark/ssd-speed.sh -d /mnt/data -s 8G linux2    # another drive
 ```
+
+### cpu-bench.sh: CPU speed
+
+Runs the 7-Zip built-in benchmark (`7z b`) with one thread and with all
+threads, and prints the ratings in MIPS. 7-Zip ratings are published for many
+CPUs, so the numbers can be compared with other machines. Installs 7zip from
+EPEL if needed. Close other heavy jobs first.
+
+7-Zip checks every block it decompresses. If one comes back wrong ("Decoding
+ERROR"), the script stops with a hardware error: the CPU or memory is not
+stable, most often because of a memory overclock (EXPO/XMP) or CPU tuning
+(PBO, Curve Optimizer). Run it several times to check stability; an unstable
+machine may pass a single run.
+
+```
+./benchmark/cpu-bench.sh linux2          # 10 passes per run
+./benchmark/cpu-bench.sh -p 20 linux2    # more passes, steadier numbers
+```
+
