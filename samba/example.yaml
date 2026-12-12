@@ -1,0 +1,22 @@
+# Example for samba/enable-samba.sh. Real files go in the private repository
+# as private/samba/<host>.yaml, named after the ssh host given to the script.
+hostname: LaserLabLinuxX      # short hostname of the target; checked
+global:                       # [global] parameters, written as is
+  workgroup: SAMBA
+homes: true                   # \\host\<user> for each user's home
+groups:                       # Unix groups to create, with members to add
+  sambausers: [alice, bob]
+users: [alice, bob]           # Samba accounts; passwords asked when missing
+selinux:
+  booleans:
+    samba_export_all_rw: false
+shares:
+  Data:
+    path: /mnt/data
+    comment: Shared data
+    users: ["@sambausers"]    # valid users; omit for every Samba user
+    writable: true            # default false: read only
+    options:                  # any other smb.conf parameters
+      create mask: "0664"
+      directory mask: "2775"
+      force group: sambausers

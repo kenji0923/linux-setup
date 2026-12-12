@@ -171,3 +171,23 @@ at the top of `packages.yaml` for the format.
 The `x11` set makes `ssh -X host xterm` work and gives GUI programs their X
 libraries, OpenGL and fonts. EL10 has no Xorg server and dropped xclock and
 xeyes; use `xterm`, `xdpyinfo` or `glxgears` to check the connection.
+
+## samba/
+
+`enable-samba.sh` installs Samba, writes `/etc/samba/smb.conf` from a YAML
+file, sets SELinux booleans and labels, opens 445/tcp with the firewalld
+service `smb`, asks for the Samba password of each listed user who has none
+yet, and enables `smb`. The old `smb.conf` is kept as a backup, and the new
+one is checked with `testparm` first.
+
+The YAML files are private: they live in the submodule `private/`
+(kenji0923/linux-setup-private) as `private/samba/<host>.yaml`. See
+`samba/example.yaml` for the format; any smb.conf parameter can go under
+`global:` or a share's `options:`.
+
+```
+git submodule update --init                # fetch private/ (needs access)
+./samba/enable-samba.sh -p linux0          # print the smb.conf it would write
+./samba/enable-samba.sh -n linux0          # dry run
+./samba/enable-samba.sh linux0
+```
