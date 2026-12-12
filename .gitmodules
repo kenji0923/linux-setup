@@ -1,3 +1,9 @@
 [submodule "private"]
 	path = private
 	url = https://github.com/kenji0923/linux-setup-private.git
+[submodule "agent/skills/repos/AgentMailNotifier"]
+	path = agent/skills/repos/AgentMailNotifier
+	url = https://github.com/kenji0923/AgentMailNotifier.git
+[submodule "agent/skills/repos/mcp_agent_mail_rust"]
+	path = agent/skills/repos/mcp_agent_mail_rust
+	url = https://github.com/Dicklesworthstone/mcp_agent_mail_rust.git

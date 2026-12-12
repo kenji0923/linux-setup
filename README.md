@@ -194,18 +194,23 @@ git submodule update --init                # fetch private/ (needs access)
 
 ## agent/
 
-`add-rules.sh` adds the rules in `agent/rules/rules.md` to the global instruction
-files of AI coding agents: `~/.claude/CLAUDE.md` (Claude Code),
+Shared setup for AI coding agents (Claude Code, Codex, OpenCode) on Linux and
+Windows hosts. Each script changes the files of the ssh login user; on Windows
+that is the account you log in as with OpenSSH Server.
+
+### rules/: where agents put their files
+
+`add-rules.sh` adds the rules in `agent/rules/rules.md` to the global
+instruction files of AI coding agents: `~/.claude/CLAUDE.md` (Claude Code),
 `~/.codex/AGENTS.md` (Codex) and, where they are set up,
 `~/.config/opencode/AGENTS.md` (OpenCode) and
 `~/.copilot/copilot-instructions.md` (Copilot CLI). The agents read them
 also when they run in VS Code connected over Remote-SSH, since the extensions
 run on the remote host; the files must therefore be on the host the code
-runs on. The rules ask the agents to keep what they make
-in the place the user names, or else in
+runs on. The rules ask the agents to keep what they make in the place the
+user names, or else in
 `~/scratch/<document|calculation|analysis|measurement>/YYYY-MM-DD_<description>`,
-and not in temporary directories, Downloads or drive roots. The target can run
-Linux or Windows (OpenSSH Server); the files of the ssh login user change.
+and not in temporary directories, Downloads or drive roots.
 
 The rules sit between marker lines, so after editing `rules.md`, run the
 script again to replace them; the rest of each file is kept. A file that is a
@@ -214,6 +219,49 @@ link.
 
 ```
 ./agent/rules/add-rules.sh -n micro0     # dry run: which files would change
-for h in micro0 micro1 micro2 gen0 gen1 linux1 linux2; do ./agent/rules/add-rules.sh $h; done
-./agent/rules/add-rules.sh               # this machine
+for h in micro0 micro1 micro2 gen0 gen1; do ./agent/rules/add-rules.sh $h; done
+```
+
+### skills/: shared skills and plugins
+
+Skills live in `agent/skills/repos/`, mostly as git submodules; run
+`git submodule update --init` after cloning. `install-skills.sh` installs
+them: each skill goes to `~/.agents/skills/<skill>` for Codex and OpenCode,
+and each repository with `.claude-plugin/plugin.json` becomes a Claude Code
+plugin in a local marketplace named `linux-setup`. The files are kept in
+`~/.local/share/linux-setup/agent-skills` (Windows:
+`%LOCALAPPDATA%\linux-setup\agent-skills`). Claude Code needs its `claude`
+command, on PATH or inside the VS Code extension; without it, run the script
+again after installing Claude Code.
+
+| Repository | What it is |
+| --- | --- |
+| `AgentMailNotifier` | Skill and Claude Code plugin to work with peers over Agent Mail and see new mail in the chat |
+| `mcp_agent_mail_rust` | The Agent Mail server, pinned to the version running on linux0 (v0.3.41); not installed by the script |
+
+```
+git submodule add <url> agent/skills/repos/<name>   # add a skill
+./agent/skills/install-skills.sh -n micro0          # dry run
+./agent/skills/install-skills.sh micro0
+```
+
+### mail/: connect to Agent Mail
+
+`connect-agent-mail.sh` connects the agents to the Agent Mail server on
+linux0. It reads the shared token from the server's `agent-mail.env` and
+stores it in the user's environment: on Windows the user variables
+`HTTP_BEARER_TOKEN` and `AGENT_MAIL_URL`, on Linux `~/.config/agent-mail/env`
+(mode 600), read from `~/.bashrc`. The token goes to the host on stdin, never
+on a command line. It then registers the MCP server `agent-mail` in
+`~/.claude.json`, `~/.codex/config.toml` and
+`~/.config/opencode/opencode.json`, which name the token variable but do not
+hold its value, installs `websockets` for the Codex watcher with pip, and
+checks that the server answers. Restart VS Code (on a remote host, its
+server) and the agents afterwards so that they see the new environment.
+
+```
+./agent/mail/connect-agent-mail.sh -n micro0
+for h in micro0 micro1 micro2 gen0 gen1 linux1 linux2; do
+  ./agent/mail/connect-agent-mail.sh $h && ./agent/skills/install-skills.sh $h
+done
 ```
