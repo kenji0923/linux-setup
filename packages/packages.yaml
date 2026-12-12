@@ -1,0 +1,88 @@
+# Distribution-independent package list for install-packages.sh.
+#
+# Each top-level key is a logical package: a name for what is installed,
+# independent of how a distribution splits or names it. Its fields:
+#
+#   description  What it is and why it is here.
+#   sets         Groups to install together: install-packages.sh -s <set>.
+#   devel        true: also install the development files (headers, .so
+#                links). Default false. install-packages.sh -d turns it on
+#                for everything selected.
+#   <distro>     Package names for one distribution family. The installer
+#                takes the first key that matches the target's
+#                /etc/os-release, trying ID and then each word of ID_LIKE:
+#                AlmaLinux matches almalinux, then rhel, centos, fedora.
+#                So `rhel` covers AlmaLinux, Rocky Linux and RHEL; add
+#                `almalinux` only for an exception. Other keys to use
+#                later: fedora, debian, ubuntu, opensuse, arch.
+#       packages  Packages to install.
+#       devel     Development packages, installed when devel is on.
+#       repos     Repositories needed first: crb, epel (rhel family).
+#
+# A logical package without a key for the target's distribution is skipped
+# with a warning.
+
+# ---- X11: run graphical programs over ssh -X, and build against X ----
+
+xauth:
+  description: X authority tool; ssh -X needs it on the machine logged in to
+  sets: [x11]
+  rhel:
+    packages: [xorg-x11-xauth]
+
+xterm:
+  description: Terminal emulator, the simplest check that ssh -X works
+  sets: [x11]
+  rhel:
+    packages: [xterm]
+
+x11-utils:
+  description: xdpyinfo, xprop, xhost, xrdb for inspecting the display
+  sets: [x11]
+  rhel:
+    packages: [xdpyinfo, xprop, xhost, xrdb]
+    repos: [epel]
+
+x11-libs:
+  description: Core X client libraries that GUI programs link against
+  sets: [x11]
+  rhel:
+    packages: [libX11, libXext, libXrender, libXtst, libXi, libXft,
+               libXrandr, libXinerama, libXcursor, libxcb, libXpm, libXmu,
+               libXt]
+    devel: [libX11-devel, libXext-devel, libXrender-devel, libXtst-devel,
+            libXi-devel, libXft-devel, libXrandr-devel, libXinerama-devel,
+            libXcursor-devel, libxcb-devel, libXpm-devel, libXmu-devel,
+            libXt-devel, xorg-x11-proto-devel]
+
+xkbcommon-x11:
+  description: Keyboard handling for X; Qt programs need it
+  sets: [x11]
+  rhel:
+    packages: [libxkbcommon-x11, xkeyboard-config]
+    devel: [libxkbcommon-x11-devel]
+    repos: [crb]
+
+opengl:
+  description: Mesa OpenGL, for 3D views (ROOT, ParaView, ElmerGUI, gmsh)
+  sets: [x11]
+  rhel:
+    packages: [mesa-libGL, mesa-libGLU, mesa-dri-drivers]
+    devel: [mesa-libGL-devel, mesa-libGLU-devel]
+
+opengl-utils:
+  description: glxinfo and glxgears, to check OpenGL over the display
+  sets: [x11]
+  rhel:
+    packages: [glx-utils]
+
+x11-fonts:
+  description: Fonts for X programs, including the bitmap fonts older
+    programs such as ROOT's X11 graphics ask for
+  sets: [x11]
+  rhel:
+    packages: [dejavu-sans-fonts, dejavu-sans-mono-fonts, dejavu-serif-fonts,
+               liberation-sans-fonts, liberation-mono-fonts,
+               liberation-serif-fonts, xorg-x11-fonts-misc,
+               xorg-x11-fonts-Type1, xorg-x11-fonts-75dpi,
+               xorg-x11-fonts-100dpi]

@@ -149,3 +149,25 @@ The YAML holds no secrets, and git ignores it. Password hashes and keys are
 read from the source only while porting, travel as mode 600 files and are
 deleted afterwards. sudo prompts on both machines. Without a host, each
 script works on this machine.
+
+## packages/
+
+`packages.yaml` is a distribution-independent package list: each key is a
+logical package (such as `xauth` or `opengl`) with its package names per
+distribution family, its development packages and the repositories it
+needs. `install-packages.sh` picks the names for the target from its
+`/etc/os-release` and installs them with its package manager. Only the
+`rhel` family (AlmaLinux, Rocky, RHEL) is filled in so far; see the comment
+at the top of `packages.yaml` for the format.
+
+```
+./packages/install-packages.sh -l                        # list sets and packages
+./packages/install-packages.sh -n -s x11 linux2          # dry run
+./packages/install-packages.sh -s x11 linux2             # X11 for ssh -X
+./packages/install-packages.sh -d -s x11-libs linux2     # with headers
+./packages/install-packages.sh -d -s all linux2          # everything
+```
+
+The `x11` set makes `ssh -X host xterm` work and gives GUI programs their X
+libraries, OpenGL and fonts. EL10 has no Xorg server and dropped xclock and
+xeyes; use `xterm`, `xdpyinfo` or `glxgears` to check the connection.
