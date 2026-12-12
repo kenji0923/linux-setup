@@ -14,7 +14,7 @@
 set -euo pipefail
 
 readonly kScriptDir="$(cd "$(dirname "$0")" && pwd)"
-source "${kScriptDir}/../lib/run-payload.sh"
+source "${kScriptDir}/../../lib/run-payload.sh"
 
 dry=0
 while getopts "n" option; do

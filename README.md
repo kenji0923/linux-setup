@@ -194,7 +194,7 @@ git submodule update --init                # fetch private/ (needs access)
 
 ## agent/
 
-`add-rules.sh` adds the rules in `agent/rules.md` to the global instruction
+`add-rules.sh` adds the rules in `agent/rules/rules.md` to the global instruction
 files of AI coding agents: `~/.claude/CLAUDE.md` (Claude Code),
 `~/.codex/AGENTS.md` (Codex) and, where they are set up,
 `~/.config/opencode/AGENTS.md` (OpenCode) and
@@ -213,7 +213,7 @@ symbolic link, for example into a dotfiles repository, is written through the
 link.
 
 ```
-./agent/add-rules.sh -n micro0     # dry run: which files would change
-for h in micro0 micro1 micro2 gen0 gen1 linux1 linux2; do ./agent/add-rules.sh $h; done
-./agent/add-rules.sh               # this machine
+./agent/rules/add-rules.sh -n micro0     # dry run: which files would change
+for h in micro0 micro1 micro2 gen0 gen1 linux1 linux2; do ./agent/rules/add-rules.sh $h; done
+./agent/rules/add-rules.sh               # this machine
 ```
