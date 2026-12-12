@@ -7,3 +7,6 @@
 [submodule "agent/skills/repos/mcp_agent_mail_rust"]
 	path = agent/skills/repos/mcp_agent_mail_rust
 	url = https://github.com/Dicklesworthstone/mcp_agent_mail_rust.git
+[submodule "backup/vss-restic-backup"]
+	path = backup/vss-restic-backup
+	url = https://github.com/kenji0923/vss-restic-backup.git
