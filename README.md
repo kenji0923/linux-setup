@@ -191,3 +191,29 @@ git submodule update --init                # fetch private/ (needs access)
 ./samba/enable-samba.sh -n linux0          # dry run
 ./samba/enable-samba.sh linux0
 ```
+
+## agent/
+
+`add-rules.sh` adds the rules in `agent/rules.md` to the global instruction
+files of AI coding agents: `~/.claude/CLAUDE.md` (Claude Code),
+`~/.codex/AGENTS.md` (Codex) and, where they are set up,
+`~/.config/opencode/AGENTS.md` (OpenCode) and
+`~/.copilot/copilot-instructions.md` (Copilot CLI). The agents read them
+also when they run in VS Code connected over Remote-SSH, since the extensions
+run on the remote host; the files must therefore be on the host the code
+runs on. The rules ask the agents to keep what they make
+in the place the user names, or else in
+`~/scratch/<document|calculation|analysis|measurement>/YYYY-MM-DD_<description>`,
+and not in temporary directories, Downloads or drive roots. The target can run
+Linux or Windows (OpenSSH Server); the files of the ssh login user change.
+
+The rules sit between marker lines, so after editing `rules.md`, run the
+script again to replace them; the rest of each file is kept. A file that is a
+symbolic link, for example into a dotfiles repository, is written through the
+link.
+
+```
+./agent/add-rules.sh -n micro0     # dry run: which files would change
+for h in micro0 micro1 micro2 gen0 gen1 linux1 linux2; do ./agent/add-rules.sh $h; done
+./agent/add-rules.sh               # this machine
+```
