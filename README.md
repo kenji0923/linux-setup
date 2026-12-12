@@ -124,3 +124,28 @@ machine may pass a single run.
 ./benchmark/cpu-bench.sh -p 20 linux2    # more passes, steadier numbers
 ```
 
+
+## users/
+
+Copies user accounts to another machine in two steps: export the accounts to
+a YAML file, choose the users in it, then port them.
+
+```
+./users/export-users.sh linux0                    # writes users/users-linux0.yaml
+# edit the file: set port: true for the users to copy
+./users/port-users.sh -n users/users-linux0.yaml linux2   # dry run
+./users/port-users.sh users/users-linux0.yaml linux2
+```
+
+Each user gets the same UID and GID as on the source, its supplementary
+groups (missing ones are created, with the source GID where it is free), the
+password hash and `~/.ssh`. The rest of the home directory is not copied.
+A user whose name or UID belongs to a different account on the target is
+skipped. A user that already exists with the same UID keeps its account and
+password; it only gets missing groups, missing `~/.ssh` files and missing
+keys in `authorized_keys`. Nothing on the target is overwritten.
+
+The YAML holds no secrets, and git ignores it. Password hashes and keys are
+read from the source only while porting, travel as mode 600 files and are
+deleted afterwards. sudo prompts on both machines. Without a host, each
+script works on this machine.
