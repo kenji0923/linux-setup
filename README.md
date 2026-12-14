@@ -109,54 +109,82 @@ nmap -Pn -p T:445,3389,21118,U:3389 -sS -sU host
 ## compute/
 
 Installs the computing environment of linux0 (AlmaLinux 10) on another
-machine: the system-wide part, installed as root. Versions are pinned to
-those on linux0. Per-user tools (roothelper, CalculiX, Python environments,
+machine: the system-wide part, installed as root. Versions are pinned in
+`compute/system.sh`; everything goes into `/opt/<name>`. Per-user tools (roothelper, CalculiX, Python environments,
 ...) are left to each user.
 
 ```
 ./compute/install-system.sh user@host   # as root via sudo
 ./compute/install-system.sh             # this machine
+./compute/install-system.sh -n host     # dry run: what would be done
+./compute/install-system.sh -a linux0   # adopt what was installed by hand
 ```
 
 Builds take hours; run them inside tmux or screen on the machine you start
 them from, so that a dropped connection does not stop them. Each step is
 skipped once done, so after a failure, fix the cause and run the script
 again. A prefix that already exists but was not installed by the script is
-left alone.
+left alone, unless `-a` is given and it matches what the script installs
+(same version and build options; checked for PETSc, SLEPc, ROOT, Elmer and
+ngspice): then it is recorded as installed and kept. linux0, set up by hand
+before the script existed, is brought under it with `-a`; only what it lacks
+(OpenMolcas, LAMMPS, SPARTA, gmsh, Palace) is built.
+
+The script records the version and prefix of each step. After a version or
+prefix is changed in the script, the next run installs the new one; an old
+installation in another prefix stays until it is removed by hand. ROOT moved
+from `/usr/local/root` (6.36.06) to `/opt/root` (6.40.06) this way: remove
+`/usr/local/root` once programs built against it have been built again.
 
 | What                                                     | Where                          |
 |----------------------------------------------------------|--------------------------------|
 | Development RPMs (MPI, BLAS/LAPACK, MUMPS, Hypre, HDF5, Qt, TeX Live, ...) from AlmaLinux, CRB and EPEL | |
 | PETSc 3.25.1, complex, 64-bit indices, OpenMP; opt and debug arches | `/opt/petsc`          |
 | SLEPc 3.25.1 on the PETSc above                          | `/opt/slepc`                   |
-| ROOT 6.36.06                                             | `/usr/local/root`              |
+| ROOT 6.40.06 (until 6.36.06: `/usr/local/root`)         | `/opt/root`                    |
 | Elmer 26.2 with MPI, MUMPS, Hypre, ElmerGUI              | `/opt/elmerfem`                |
 | ngspice 45.2                                             | `/opt/ngspice`                 |
 | OpenMolcas 26.10 with OpenMP, HDF5, Libxc and the ILP64 OpenBLAS; no MPI | `/opt/OpenMolcas`  |
 | LAMMPS stable 30Sep2026 update 2 (`lmp`) with MPI and OpenMP, the packages of the `most` preset, FFTW3; default integer sizes (smallbig) | `/opt/lammps` |
 | SPARTA 27Aug2026: `spa_mpi`, and `spa_kokkos_omp` for OpenMP threads (Kokkos); default integer sizes (BIG) | `/opt/sparta` |
+| gmsh 4.15.2, the official Linux SDK: GUI, OpenCASCADE, OpenMP, Python/C/C++ API | `/opt/gmsh` |
+| Palace 0.20.0 with MPI and OpenMP, SuperLU_DIST and MUMPS, with its own MFEM, Hypre, PETSc, SLEPc | `/opt/palace` |
 
 Log: `/var/log/linux-setup-compute.log` on the target.
 
-The script sets up no user. Each user who wants these tools adds the lines
-listed under "Setting up a user" at the top of `compute/system.sh` (ROOT's
-`thisroot.sh`, `PETSC_DIR`, `SLEPC_DIR`, `PETSC_ARCH`, the Open MPI module
-`PATH` for Elmer, ngspice, LAMMPS and SPARTA, and `MOLCAS` for OpenMolcas) to `~/.bashrc`; the
-script prints them when it finishes.
+The script sets up no user. Each user who wants these tools adds a block to
+`~/.bashrc` with `compute/setup-user.sh`, as that user, then logs in again:
+
+```
+./compute/setup-user.sh -n user@host    # show the change
+./compute/setup-user.sh user@host       # add or update the block
+./compute/setup-user.sh -r user@host    # remove it
+```
+
+The block (in `compute/bashrc.sh`) sources ROOT's `thisroot.sh`, sets
+`PETSC_DIR`, `SLEPC_DIR`, `PETSC_ARCH` (unless set), loads the Open MPI
+module, sets `MOLCAS` and `MOLCAS_WORKDIR`, and adds Elmer, ngspice,
+OpenMolcas, LAMMPS, SPARTA, gmsh and Palace to `PATH` and gmsh to
+`PYTHONPATH`, each only when it is installed. Running the script again
+replaces the block; the old `~/.bashrc` is kept in `~/.cache/linux-setup/`.
+When `~/.bashrc` is a link (into a dotfiles repository), the file it points
+to is changed.
 
 Not covered: SIMION, which is licensed; install it by hand as below.
 
 ### SIMION by hand
 
 linux0 has the SIMION 8.1 command-line build for Linux (no GUI, built on
-Ubuntu 26.04 for x86-64) in `/usr/local/simion-ubuntu2604-20260528`. It
+Ubuntu 26.04 for x86-64) in `/usr/local/simion-ubuntu2604-20260528`; new
+installations go into `/opt/simion-<build>`. The directory can be moved:
+SIMION finds its key and Lua libraries next to the executable. It
 needs only the C, C++ and OpenMP runtime libraries, which the `rpm` step
 installs.
 
 1. Get the Linux build and the license key (`simion.key`) for the machine
    from the lab's SIMION license. Neither goes into this repository.
-2. Unpack the build as root into `/usr/local/simion-<build>`, named after
-   the build as on linux0. It holds the `simion` executable, the `lua`
+2. Unpack the build as root into `/opt/simion-<build>`, named after the
+   build. It holds the `simion` executable, the `lua`
    wrapper, `sltools`, `lib/` (Lua libraries), `examples/` and
    `luamodules-docs/`. Keep the files owned by root, readable by everyone.
 3. Put `simion.key` next to the `simion` executable, mode 644. SIMION
@@ -164,7 +192,7 @@ installs.
 4. Check it:
 
    ```
-   /usr/local/simion-<build>/simion --nogui lua -e 'print("ok")'
+   /opt/simion-<build>/simion --nogui lua -e 'print("ok")'
    ```
 
    It prints `ok` without a license message.
