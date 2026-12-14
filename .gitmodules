@@ -10,3 +10,6 @@
 [submodule "backup/vss-restic-backup"]
 	path = backup/vss-restic-backup
 	url = https://github.com/kenji0923/vss-restic-backup.git
+[submodule "telemetry"]
+	path = telemetry
+	url = https://github.com/kenji0923/machine-telemetry.git
