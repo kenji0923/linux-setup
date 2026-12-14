@@ -63,6 +63,6 @@ if [[ ${print} -eq 1 ]]; then
 fi
 echo "Using ${config}"
 plan="$(python3 -I "${kScriptDir}/render_samba.py" "${config}" plan)"
-smb_xml="$(base64 -w 0 "${kRepo}/firewalld/services/smb.xml")"
+smb_xml="$(base64 -w 0 "${kRepo}/firewalld/services/common/smb.xml")"
 RunPayload "${kScriptDir}/apply_samba.py" root "${kHost}" \
   "${plan}" "${smb_xml}" "${dry}"
