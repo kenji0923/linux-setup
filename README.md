@@ -26,6 +26,32 @@ To undo:
 ssh -t user@host 'sudo systemctl unmask sleep.target suspend.target hibernate.target hybrid-sleep.target; sudo rm /etc/dconf/db/gdm.d/90-disable-sleep && sudo dconf update'
 ```
 
+## network/
+
+`split-dns.sh` sets up split DNS on a Linux machine with two networks
+(NetworkManager): queries for chosen domains go to one DNS server, all
+others to the DNS servers as before. On the lab machines, `*.localnet` goes
+to linux0 (192.168.1.5) and everything else to the Harvard servers. Without
+it, the Harvard servers come first in the list and their "no such name" for
+`linux0.localnet` ends the lookup.
+
+The DNS server for the domains is that of a connection, from its DHCP lease
+(`-c connection`), or a fixed address (`-s server`) for a connection without
+one. NetworkManager runs its own dnsmasq (`dns=dnsmasq`) for this; it is
+restarted or reloaded, and the connections stay up.
+
+```
+./network/split-dns.sh -n -d localnet -c LaserLabLAN linux2     # dry run
+./network/split-dns.sh -d localnet -c LaserLabLAN -t linux0.localnet linux2
+./network/split-dns.sh -d localnet -s 192.168.1.5 -t gen0.localnet linux0
+./network/split-dns.sh -r -d localnet -c LaserLabLAN linux2     # undo
+```
+
+`-d` and `-t` (names to look up as a check) can be repeated. linux0, the DNS
+server itself, was set up by hand the `-s` way
+(`/etc/NetworkManager/dnsmasq.d/20-localnet.conf`); the script finds that
+file and leaves it.
+
 ## firewalld/
 
 Custom firewalld services, so that `firewall-cmd --list-services` shows what
