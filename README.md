@@ -4,10 +4,12 @@ Scripts for setting up Linux machines.
 
 ## disable-sleep.sh
 
-Disables suspend and hibernate on this machine or a remote host by masking the systemd sleep
-targets (`sleep`, `suspend`, `hibernate`, `hybrid-sleep`). Useful for machines
-used remotely, where the GDM login screen would otherwise suspend the machine
-after 15 minutes when nobody is logged in at the console.
+Disables suspend and hibernate on this machine or a remote host. It masks the systemd sleep
+targets (`sleep`, `suspend`, `hibernate`, `hybrid-sleep`), and on machines with GDM it also sets
+the login screen not to suspend when idle (`/etc/dconf/db/gdm.d/90-disable-sleep`). Useful for
+machines used remotely, where the GDM login screen would otherwise suspend the machine after
+15–20 minutes when nobody is logged in at the console. With only the targets masked, the login
+screen keeps trying and logs `Error calling suspend action` each time.
 
 ```
 ./disable-sleep.sh             # this machine
@@ -15,18 +17,20 @@ after 15 minutes when nobody is logged in at the console.
 ```
 
 sudo prompts for a password on the machine being changed. Each target should then be
-reported as `masked`.
+reported as `masked`, and the login screen setting as `'nothing'`. The login screen picks the
+setting up at its next start (a reboot, or after a logout at the console).
 
 To undo:
 
 ```
-ssh -t user@host sudo systemctl unmask sleep.target suspend.target hibernate.target hybrid-sleep.target
+ssh -t user@host 'sudo systemctl unmask sleep.target suspend.target hibernate.target hybrid-sleep.target; sudo rm /etc/dconf/db/gdm.d/90-disable-sleep && sudo dconf update'
 ```
 
 ## firewalld/
 
 Custom firewalld services, so that `firewall-cmd --list-services` shows what
-each open port is for:
+each open port is for. `services/common` holds those opened on every
+machine:
 
 | Service    | Ports          | Purpose                    |
 |------------|----------------|----------------------------|
@@ -34,13 +38,19 @@ each open port is for:
 | `rdp-full` | 3389/tcp, udp  | Remote Desktop             |
 | `rustdesk` | 21118/tcp      | RustDesk direct IP access  |
 
-`firewalld/open-ports.sh` installs them to `/etc/firewalld/services/` and
-enables them permanently in the `public` zone, on this machine or on a remote
-host over ssh. sudo prompts for a password on the machine being changed.
+`firewalld/open-ports.sh` installs services to `/etc/firewalld/services/`
+and enables them permanently in a zone (default `public`), on this machine or
+on a remote host over ssh. Without `-s` it handles every service in
+`services/common`. `-s` also takes the path of a service file kept with the
+program that needs the port, such as the backup dashboard of
+`backup/vss-restic-backup/monitor`. sudo prompts for a password on the
+machine being changed.
 
 ```
 ./firewalld/open-ports.sh             # this machine
 ./firewalld/open-ports.sh user@host   # remote host
+./firewalld/open-ports.sh -z internal \
+  -s backup/vss-restic-backup/monitor/backup-dashboard.xml   # lab network only
 ```
 
 To close a port again:
@@ -69,6 +79,72 @@ Then scan from another machine, for example:
 ```
 nmap -Pn -p T:445,3389,21118,U:3389 -sS -sU host
 ```
+
+## compute/
+
+Installs the computing environment of linux0 (AlmaLinux 10) on another
+machine: the system-wide part, installed as root. Versions are pinned to
+those on linux0. Per-user tools (roothelper, CalculiX, Python environments,
+...) are left to each user.
+
+```
+./compute/install-system.sh user@host   # as root via sudo
+./compute/install-system.sh             # this machine
+```
+
+Builds take hours; run them inside tmux or screen on the machine you start
+them from, so that a dropped connection does not stop them. Each step is
+skipped once done, so after a failure, fix the cause and run the script
+again. A prefix that already exists but was not installed by the script is
+left alone.
+
+| What                                                     | Where                          |
+|----------------------------------------------------------|--------------------------------|
+| Development RPMs (MPI, BLAS/LAPACK, MUMPS, Hypre, HDF5, Qt, TeX Live, ...) from AlmaLinux, CRB and EPEL | |
+| PETSc 3.25.1, complex, 64-bit indices, OpenMP; opt and debug arches | `/opt/petsc`          |
+| SLEPc 3.25.1 on the PETSc above                          | `/opt/slepc`                   |
+| ROOT 6.36.06                                             | `/usr/local/root`              |
+| Elmer 26.2 with MPI, MUMPS, Hypre, ElmerGUI              | `/opt/elmerfem`                |
+| ngspice 45.2                                             | `/opt/ngspice`                 |
+| OpenMolcas 26.10 with OpenMP, HDF5, Libxc and the ILP64 OpenBLAS; no MPI | `/opt/OpenMolcas`  |
+
+Log: `/var/log/linux-setup-compute.log` on the target.
+
+The script sets up no user. Each user who wants these tools adds the lines
+listed under "Setting up a user" at the top of `compute/system.sh` (ROOT's
+`thisroot.sh`, `PETSC_DIR`, `SLEPC_DIR`, `PETSC_ARCH`, the Open MPI module
+`PATH` for Elmer and ngspice, and `MOLCAS` for OpenMolcas) to `~/.bashrc`; the script prints them when
+it finishes.
+
+Not covered: SIMION, which is licensed; install it by hand as below.
+
+### SIMION by hand
+
+linux0 has the SIMION 8.1 command-line build for Linux (no GUI, built on
+Ubuntu 26.04 for x86-64) in `/usr/local/simion-ubuntu2604-20260528`. It
+needs only the C, C++ and OpenMP runtime libraries, which the `rpm` step
+installs.
+
+1. Get the Linux build and the license key (`simion.key`) for the machine
+   from the lab's SIMION license. Neither goes into this repository.
+2. Unpack the build as root into `/usr/local/simion-<build>`, named after
+   the build as on linux0. It holds the `simion` executable, the `lua`
+   wrapper, `sltools`, `lib/` (Lua libraries), `examples/` and
+   `luamodules-docs/`. Keep the files owned by root, readable by everyone.
+3. Put `simion.key` next to the `simion` executable, mode 644. SIMION
+   reads it from there.
+4. Check it:
+
+   ```
+   /usr/local/simion-<build>/simion --nogui lua -e 'print("ok")'
+   ```
+
+   It prints `ok` without a license message.
+
+Users run it by its full path or add the directory to `PATH` in `~/.bashrc`.
+Run it with `--nogui`; `lua` in the same directory runs
+`simion --nogui lua`. SIMION keeps temporary files in `~/.simion` of each
+user.
 
 ## benchmark/
 
@@ -264,4 +340,43 @@ server) and the agents afterwards so that they see the new environment.
 for h in micro0 micro1 micro2 gen0 gen1 linux1 linux2; do
   ./agent/mail/connect-agent-mail.sh $h && ./agent/skills/install-skills.sh $h
 done
+```
+
+## backup/
+
+Daily restic backups of the Windows machines with
+[vss-restic-backup](https://github.com/kenji0923/vss-restic-backup) (the
+submodule `backup/vss-restic-backup`), which reads the sources from a VSS
+snapshot. `deploy-backup.sh` sets up all profiles of a machine over ssh, as
+an administrator:
+
+- installs restic and rclone with scoop if missing;
+- puts `backup.py`, a profile `<host>-<name>.json` per profile and the
+  repository password file in `C:\ProgramData\restic-backup`, readable only
+  by SYSTEM, Administrators and the ssh user;
+- adds the rclone remote of the repositories, creates missing repositories;
+- registers a task `Restic-<Name>-<Host>` per profile. It uses S4U logon, so
+  it runs while the user is logged off and needs no stored password.
+
+The settings are private. `private/backup/<host>.yaml` lists the profiles of
+a host and their sources; `private/backup/defaults.yaml` holds the rest:
+the repository `GoogleDrive:Data/SchiffMoment/vss-restic-backup/<host>/<name>`,
+the daily run at 01:00, retention (the latest snapshot of every day,
+forever) and, per profile name, the excludes. A host file can override any
+of these for one profile. The repository password and the rclone remote are
+copied from gen0 over ssh, on stdin, never on a command line.
+
+| Profile | Hosts | Sources |
+| --- | --- | --- |
+| `home` | all | `C:\Users\FanLabAdmin` without programs, caches and most of AppData (with the agents' work in `AppData\Local\Temp\claude`, and the Claude Code and Codex histories), plus data folders at the top of C: on micro0 and gen0 |
+| `labscript` | gen0, gen1 | `D:\labscript` |
+| `wavemeter` | linux0 | `/mnt/LaserLabData2/HighFinesseFringeData`, where the WS-U controller archives the HighFinesse fringe patterns. Set up by hand as FanLabAdmin with a systemd user timer at 02:00 (`deploy-backup.sh` handles Windows only); see `private/backup/linux0.yaml` |
+
+To see what a machine backs up, read its YAML file, run `-p`, or look at
+`C:\ProgramData\restic-backup\*.json` there.
+
+```
+./backup/deploy-backup.sh -p gen0    # print the profiles
+./backup/deploy-backup.sh -n gen0    # dry run
+./backup/deploy-backup.sh gen0
 ```
