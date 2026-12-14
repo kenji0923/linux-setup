@@ -86,3 +86,13 @@ x11-fonts:
                liberation-serif-fonts, xorg-x11-fonts-misc,
                xorg-x11-fonts-Type1, xorg-x11-fonts-75dpi,
                xorg-x11-fonts-100dpi]
+
+# ---- Tools ----
+
+gh:
+  description: GitHub CLI, for repositories, pull requests and issues on
+    GitHub from the command line (gh auth login to sign in)
+  sets: [tools]
+  rhel:
+    packages: [gh]
+    repos: [epel]

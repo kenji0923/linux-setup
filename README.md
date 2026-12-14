@@ -107,14 +107,16 @@ left alone.
 | Elmer 26.2 with MPI, MUMPS, Hypre, ElmerGUI              | `/opt/elmerfem`                |
 | ngspice 45.2                                             | `/opt/ngspice`                 |
 | OpenMolcas 26.10 with OpenMP, HDF5, Libxc and the ILP64 OpenBLAS; no MPI | `/opt/OpenMolcas`  |
+| LAMMPS stable 30Sep2026 update 2 (`lmp`) with MPI and OpenMP, the packages of the `most` preset, FFTW3; default integer sizes (smallbig) | `/opt/lammps` |
+| SPARTA 27Aug2026: `spa_mpi`, and `spa_kokkos_omp` for OpenMP threads (Kokkos); default integer sizes (BIG) | `/opt/sparta` |
 
 Log: `/var/log/linux-setup-compute.log` on the target.
 
 The script sets up no user. Each user who wants these tools adds the lines
 listed under "Setting up a user" at the top of `compute/system.sh` (ROOT's
 `thisroot.sh`, `PETSC_DIR`, `SLEPC_DIR`, `PETSC_ARCH`, the Open MPI module
-`PATH` for Elmer and ngspice, and `MOLCAS` for OpenMolcas) to `~/.bashrc`; the script prints them when
-it finishes.
+`PATH` for Elmer, ngspice, LAMMPS and SPARTA, and `MOLCAS` for OpenMolcas) to `~/.bashrc`; the
+script prints them when it finishes.
 
 Not covered: SIMION, which is licensed; install it by hand as below.
 
@@ -241,12 +243,15 @@ at the top of `packages.yaml` for the format.
 ./packages/install-packages.sh -n -s x11 linux2          # dry run
 ./packages/install-packages.sh -s x11 linux2             # X11 for ssh -X
 ./packages/install-packages.sh -d -s x11-libs linux2     # with headers
+./packages/install-packages.sh -s tools linux2           # gh
 ./packages/install-packages.sh -d -s all linux2          # everything
 ```
 
 The `x11` set makes `ssh -X host xterm` work and gives GUI programs their X
 libraries, OpenGL and fonts. EL10 has no Xorg server and dropped xclock and
 xeyes; use `xterm`, `xdpyinfo` or `glxgears` to check the connection.
+
+The `tools` set has the GitHub CLI `gh` (from EPEL); sign in with `gh auth login`.
 
 ## samba/
 
