@@ -96,3 +96,10 @@ gh:
   rhel:
     packages: [gh]
     repos: [epel]
+
+tmux:
+  description: Terminal multiplexer; keeps long jobs, such as the compute
+    builds, running after the ssh connection closes (tmux attach to return)
+  sets: [tools]
+  rhel:
+    packages: [tmux]

@@ -243,7 +243,7 @@ at the top of `packages.yaml` for the format.
 ./packages/install-packages.sh -n -s x11 linux2          # dry run
 ./packages/install-packages.sh -s x11 linux2             # X11 for ssh -X
 ./packages/install-packages.sh -d -s x11-libs linux2     # with headers
-./packages/install-packages.sh -s tools linux2           # gh
+./packages/install-packages.sh -s tools linux2           # gh, tmux
 ./packages/install-packages.sh -d -s all linux2          # everything
 ```
 
@@ -251,7 +251,7 @@ The `x11` set makes `ssh -X host xterm` work and gives GUI programs their X
 libraries, OpenGL and fonts. EL10 has no Xorg server and dropped xclock and
 xeyes; use `xterm`, `xdpyinfo` or `glxgears` to check the connection.
 
-The `tools` set has the GitHub CLI `gh` (from EPEL); sign in with `gh auth login`.
+The `tools` set has the GitHub CLI `gh` (from EPEL; sign in with `gh auth login`) and `tmux`.
 
 ## samba/
 
