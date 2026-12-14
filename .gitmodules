@@ -13,3 +13,6 @@
 [submodule "telemetry"]
 	path = telemetry
 	url = https://github.com/kenji0923/machine-telemetry.git
+[submodule "labtime"]
+	path = labtime
+	url = https://github.com/kenji0923/labtime.git
