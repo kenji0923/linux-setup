@@ -17,6 +17,15 @@
   directories directly under the home directory. Temporary directories can
   be emptied at any time. Use them only for files you can make again, and
   copy anything worth keeping to the working directory.
+- Keep temporary directories small. `/tmp` (and with it your scratchpad, if
+  it lies under `/tmp`) can be a small file system in memory, shared by all
+  users: when it fills up, other people's programs fail too. Put anything
+  that may grow beyond about 100 MB elsewhere: builds, downloads, package
+  and build caches, browser profiles and the work files of calculations go
+  into the working directory or into `~/.cache/<name>`. Point tools there
+  when they would otherwise use `/tmp` (for example `TMPDIR`, `GOCACHE`,
+  `GOTMPDIR`), and check the free space (`df -h`) before a large job.
+  Delete what you created in temporary directories when you finish.
 - Do not write into raw data directories, such as `D:\labscript\Experiments`,
   other than through the software that records the data.
 - When you finish, tell the user the full path of the working directory.

@@ -1,6 +1,8 @@
 # The Windows counterpart of add_rules.py: adds the rules to the user's
 # global instruction files of AI coding agents. add-rules.sh sends it with
-# $Rules (the text) and $Dry (0 or 1) set in front of it.
+# $Rules (the text) and $Dry (0 or 1) set in front of it. When CLAUDE.md
+# imports AGENTS.md (a line "@AGENTS.md"), the rules for Claude Code go into
+# .claude\AGENTS.md and are removed from CLAUDE.md, as in add_rules.py.
 
 $ErrorActionPreference = 'Stop'
 $begin = '<!-- linux-setup:file-placement begin -->'
@@ -15,9 +17,38 @@ $targets = @(
   @('Copilot CLI', '.copilot', 'copilot-instructions.md', $false)
 )
 
+function Remove-Rules($text) {
+  $b = $text.IndexOf($begin)
+  $e = $text.IndexOf($end)
+  if ($b -lt 0 -or $e -lt $b) { return $text }
+  $rest = $text.Substring($e + $end.Length)
+  if ($rest.StartsWith("`r`n")) { $rest = $rest.Substring(2) }
+  elseif ($rest.StartsWith("`n")) { $rest = $rest.Substring(1) }
+  $head = $text.Substring(0, $b)
+  if ($head.EndsWith("`r`n`r`n")) { $head = $head.Substring(0, $head.Length - 2) }
+  elseif ($head.EndsWith("`n`n")) { $head = $head.Substring(0, $head.Length - 1) }
+  return $head + $rest
+}
+
 foreach ($t in $targets) {
   $dir = Join-Path $env:USERPROFILE $t[1]
   $path = Join-Path $dir $t[2]
+  if ($t[0] -eq 'Claude Code' -and (Test-Path -LiteralPath $path)) {
+    $text = [IO.File]::ReadAllText($path)
+    $imports = $text -split "\r?\n" | Where-Object { $_.Trim() -in '@AGENTS.md', '@./AGENTS.md' }
+    if ($imports) {
+      $label = '{0,-12} {1}' -f $t[0], $path
+      $cleared = Remove-Rules $text
+      if ($cleared -ceq $text) {
+        "${label}: imports AGENTS.md, the rules go there"
+      } else {
+        if (-not $Dry) { [IO.File]::WriteAllText($path, $cleared, $utf8) }
+        $would = if ($Dry) { 'would be ' } else { '' }
+        "${label}: ${would}cleared (it imports AGENTS.md, the rules go there)"
+      }
+      $path = Join-Path $dir 'AGENTS.md'
+    }
+  }
   $label = '{0,-12} {1}' -f $t[0], $path
   if (-not (Test-Path -LiteralPath $dir)) {
     if (-not $t[3]) { "${label}: skipped, $($t[0]) is not set up"; continue }
