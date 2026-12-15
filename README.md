@@ -282,6 +282,37 @@ read from the source only while porting, travel as mode 600 files and are
 deleted afterwards. sudo prompts on both machines. Without a host, each
 script works on this machine.
 
+### Readable home directories
+
+`open-homes.sh` lets every user read the home directories of the given users
+(default kshu, FanLabAdmin, jinyue, huaxu), while secrets stay private:
+
+```
+./users/open-homes.sh -n linux0                          # dry run
+./users/open-homes.sh linux0
+./users/open-homes.sh -u kshu,FanLabAdmin,jinyue linux1
+```
+
+The home itself becomes enterable and listable by its group and others
+(r-x; an ACL on it is kept). Where people keep their files (paths without a
+dot file or directory in them: work, Documents, ...), the group and others
+may read every file and enter every directory, also those that were 600 or
+700. Below dot files and directories, where programs write, others get only
+what the group has, so what a program made owner-only (ssh keys, tokens,
+browser cookies) stays so. Known places of secrets (`~/.ssh`, `~/.gnupg`,
+keyrings, browsers, `~/.config/{rclone,gh,restic-backup,containers}`,
+`~/.claude`, `~/.codex`, `~/.cache`, shell histories, vim undo and backup
+files) are closed to others, and files named like secrets (`.env`, `*.key`,
+`*.pw`, `*secret*`, `*token*`, `key4.db`, `Cookies`, ...) are never opened
+and are closed to others; the owner and the group keep their access.
+Nothing becomes writable.
+
+New files follow the umask: the default 022 lets the group and others read
+them, and the script reports users whose startup files set a stricter one.
+It sets `HOME_MODE 0755` in `/etc/login.defs`, so that new users get open
+homes. Programs that write files as 600 are not affected by the umask; run
+the script again now and then.
+
 ## packages/
 
 `packages.yaml` is a distribution-independent package list: each key is a
