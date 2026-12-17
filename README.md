@@ -154,6 +154,22 @@ Gen1Int, is rebuilt in place by the next run.
 | SPARTA 27Aug2026: `spa_mpi`, and `spa_kokkos_omp` for OpenMP threads (Kokkos); default integer sizes (BIG) | `/opt/sparta` |
 | gmsh 4.15.2, the official Linux SDK: GUI, OpenCASCADE, OpenMP, Python/C/C++ API | `/opt/gmsh` |
 | Palace 0.20.0 with MPI and OpenMP, SuperLU_DIST and MUMPS, with its own MFEM, Hypre, PETSc, SLEPc | `/opt/palace` |
+| DIRAC 26.1 (`pam`, `pam-dirac`) with Open MPI, OpenMP, HDF5, PElib and OpenBLAS; 32-bit integers; no ExaCorr | `/opt/dirac` |
+
+DIRAC is built with MPI because KRCI with LUCIAREL (with `.MHYP` for
+magnetic hyperfine constants and `.OMEGAQ` for Ω of linear molecules) stops
+without it, and with 32-bit integers like the Open MPI of the RPMs: 64-bit
+integers over that MPI broke X2C in KRCI. The cost, by DIRAC's
+documentation: no LUCITA (the non-relativistic CI) and at most 16 GB of
+memory per MPI process. ExaCorr is off, as its TAPP library breaks `make
+install`; RELCCSD is there. `pam` starts `dirac.x` with `mpirun` (one
+process; `--mpi=N` for more), so it needs the Open MPI module, which
+`compute.sh` loads. `compute.sh` also adds `/opt/dirac/bin` to `PATH` and
+sets `DIRAC_TMPDIR=/var/tmp/$USER/dirac`, under which `pam` makes the
+scratch directory of each run (`$USER/DIRAC_<input>_<molecule>_<pid>`);
+without it, `pam` would use `~/DIRAC_scratch_directory`. Give the memory
+with `--mw`/`--aw` or `--gb`/`--ag`, and the threads of each process with
+`OMP_NUM_THREADS`.
 
 Log: `/var/log/linux-setup-compute.log` on the target.
 

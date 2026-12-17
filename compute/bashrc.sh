@@ -73,10 +73,21 @@ if [ -d /opt/OpenMolcas ]; then
   export MOLCAS_WORKDIR="/var/tmp/${USER}/molcas"
 fi
 
+# DIRAC: pam (or pam-dirac) runs a calculation with mpirun (Open MPI above;
+# --mpi=N for N processes) in a scratch directory
+# ${DIRAC_TMPDIR}/${USER}/DIRAC_<input>_<molecule>_<pid>, removed afterwards
+# unless --keep_scratch; without DIRAC_TMPDIR, under ~/DIRAC_scratch_directory.
+# Keep it on a disk, not in /tmp or the home directory. --mw/--aw (or --gb,
+# --ag) set the memory, OMP_NUM_THREADS the threads of each process.
+if [ -d /opt/dirac ]; then
+  export DIRAC_TMPDIR="/var/tmp/${USER}/dirac"
+fi
+
 # Programs:
 #   Elmer      ElmerSolver, ElmerSolver_mpi, ElmerGrid, ElmerGUI
 #   ngspice    ngspice
 #   OpenMolcas pymolcas
+#   DIRAC      pam (pam-dirac); processes: pam --mpi=N
 #   LAMMPS     lmp; threads: lmp -sf omp -pk omp N
 #   SPARTA     spa_mpi, spa_kokkos_omp; threads: spa_kokkos_omp -k on t N -sf kk
 #   gmsh       gmsh, and "import gmsh" in Python
@@ -85,8 +96,9 @@ fi
 # With threads and MPI, give each rank N cores: mpirun --map-by slot:PE=N.
 # Otherwise the threads of a rank share one core. Do not set OMP_PROC_BIND
 # with "mpirun --bind-to none": SPARTA ran 50 times slower.
-for _linux_setup_dir in /opt/palace/bin /opt/gmsh/bin /opt/sparta/bin \
-    /opt/lammps/bin /opt/OpenMolcas /opt/ngspice/bin /opt/elmerfem/bin; do
+for _linux_setup_dir in /opt/dirac/bin /opt/palace/bin /opt/gmsh/bin \
+    /opt/sparta/bin /opt/lammps/bin /opt/OpenMolcas /opt/ngspice/bin \
+    /opt/elmerfem/bin; do
   if [ -d "${_linux_setup_dir}" ]; then
     case ":${PATH}:" in
       *":${_linux_setup_dir}:"*) ;;

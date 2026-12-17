@@ -23,6 +23,9 @@
 #   palace   Palace 0.20.0 with Open MPI and OpenMP, SuperLU_DIST and MUMPS,
 #            and its own builds of MFEM, Hypre, PETSc, SLEPc, ... in
 #            /opt/palace
+#   dirac    DIRAC 26.1 (relativistic quantum chemistry) with Open MPI,
+#            OpenMP, HDF5 and PElib, 32-bit integers and the OpenBLAS with
+#            OpenMP, in /opt/dirac (pam, also named pam-dirac)
 #
 # SIMION is licensed software and is not installed; see the end of the log.
 #
@@ -68,6 +71,7 @@ readonly kLammpsVersion="stable_30Sep2026_update2"
 readonly kSpartaVersion="27Aug2026"
 readonly kGmshVersion="4.15.2"
 readonly kPalaceVersion="v0.20.0"
+readonly kDiracVersion="v26.1"
 readonly kGmshSha256="2dbd68d033f99b05789554bf4db6d47f4108dd36b0b36d4a50935df0ceb9e772"
 # Steps whose own installation (recorded in the state file with the same
 # prefix) is replaced when the version changes, instead of being left for a
@@ -535,6 +539,47 @@ InstallPalace() {
   cmake --build "${work}/build" --parallel "${kJobs}"
 }
 
+# DIRAC with Open MPI, because KRCI with LUCIAREL stops without it ("only
+# works reliably if DIRAC compiled with MPI"); pam then always starts
+# dirac.x with mpirun (-np 1 unless --mpi=N), so it needs Open MPI on PATH.
+# Integers are 32-bit, as in the Open MPI of the RPMs and in the OpenBLAS
+# with OpenMP (openblas-openmp). With --int64 (and the ILP64 OpenBLAS), DIRAC
+# talks to this 32-bit MPI through its own 32-bit interface, which Gen1Int
+# does not use: X2C with KRCI (test krci_short) stopped with
+# "Gen1IntShellBcast>> failed to allocate powers!". 64-bit integers would
+# need an Open MPI built with them; what 32 bits cost, by DIRAC's
+# documentation: no LUCITA (the non-relativistic CI; LUCIAREL works) and at
+# most 16 GB of memory per MPI process.
+# ExaCorr (--exatensor) is off: its TAPP library overwrites
+# CMAKE_INSTALL_PREFIX in the cache, so make install would put DIRAC in the
+# build tree, and it is downloaded from GitHub during the build. RELCCSD
+# coupled cluster is there.
+# setup takes a path in --blas/--lapack but ignores it (only "auto"
+# searches), so the library is given with --explicit-libs, and setup exits
+# with 0 even when CMake fails, hence the check for the Makefile. Make does
+# not know that dirac.x needs the Fortran module of PElib
+# (pelib_dirac_interface.mod), so pelib_interface is built first.
+# make install puts pam-dirac in bin; pam is added next to it.
+InstallDirac() {
+  LoadOpenMpi
+  local -r work="${kWorkDir}/dirac"
+  mkdir -p "${work}"
+  git clone --depth 1 --branch "${kDiracVersion}" --recurse-submodules \
+    --shallow-submodules https://gitlab.com/dirac/dirac.git "${work}/source"
+  cd "${work}/source"
+  ./setup --fc=mpif90 --cc=mpicc --cxx=mpicxx --type=release --mpi \
+    --blas=off --lapack=off --explicit-libs=/usr/lib64/libopenblaso.so \
+    --exatensor=OFF --prefix=/opt/dirac "${work}/build"
+  if [[ ! -f "${work}/build/Makefile" ]]; then
+    echo "dirac: setup (CMake) failed; see above" >&2
+    return 1
+  fi
+  cmake --build "${work}/build" --parallel "${kJobs}" --target pelib_interface
+  cmake --build "${work}/build" --parallel "${kJobs}"
+  cmake --install "${work}/build"
+  ln -sfn pam-dirac /opt/dirac/bin/pam
+}
+
 main() {
   local opt
   while getopts 'an' opt; do
@@ -573,6 +618,7 @@ main() {
   Step sparta "${kSpartaVersion}" /opt/sparta InstallSparta
   Step gmsh "${kGmshVersion}" /opt/gmsh InstallGmsh
   Step palace "${kPalaceVersion}" /opt/palace InstallPalace
+  Step dirac "${kDiracVersion}" /opt/dirac InstallDirac
 
   if (( gDryRun )); then
     Log "Dry run done."
@@ -593,7 +639,7 @@ against it keep using it until they are built again.
 Nothing is set up for the users. Each user runs, as that user,
   compute/setup-user.sh [user@]host
 which writes ~/.config/linux-setup/compute.sh (ROOT, PETSc, SLEPc, Open MPI,
-OpenMolcas, and PATH for the programs) and loads it from ~/.bashrc. See
+OpenMolcas, DIRAC, and PATH for the programs) and loads it from ~/.bashrc. See
 compute/bashrc.sh.
 EOF
 }

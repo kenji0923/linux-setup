@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the system-wide computing environment (RPMs, PETSc, SLEPc, ROOT,
-# Elmer, ngspice, OpenMolcas, LAMMPS, SPARTA, gmsh, Palace), as on linux0, on
-# this machine or on a remote host over ssh.
+# Elmer, ngspice, OpenMolcas, LAMMPS, SPARTA, gmsh, Palace, DIRAC), as on
+# linux0, on this machine or on a remote host over ssh.
 # See system.sh. sudo prompts for a password on the target.
 #
 # Usage: install-system.sh [-a] [-n] [[user@]host]
