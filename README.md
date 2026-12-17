@@ -455,39 +455,140 @@ done
 
 ## backup/
 
-Daily restic backups of the Windows machines with
+Daily restic backups of the Windows and Linux machines with
 [vss-restic-backup](https://github.com/kenji0923/vss-restic-backup) (the
-submodule `backup/vss-restic-backup`), which reads the sources from a VSS
-snapshot. `deploy-backup.sh` sets up all profiles of a machine over ssh, as
-an administrator:
+submodule `backup/vss-restic-backup`), which reads the sources of a Windows
+machine from a VSS snapshot. `deploy-backup.sh` sets up all profiles of a
+machine.
 
-- installs restic and rclone with scoop if missing;
+All backups, Windows and Linux, go to the FASRC lab storage of the lab,
+`sftp:restic-fasrc:/n/lab_storage/xingfan_lab/Lab/restic-backup/<host>/<name>`
+(2 TiB, more to be bought when needed; with snapshots and disaster
+recovery), written over sftp as kshu. Each machine logs in with an ssh key
+of its own, comment `restic-backup@<host>`, used only by its backups. From
+the Harvard network (140.247.108.x) FASRC takes the key without a second
+factor. Until 2026-12 the Windows backups went to the Google shared drive
+(`GoogleDrive:Data/SchiffMoment/vss-restic-backup`) and the Linux ones to
+the FASRC Lab Directory (`/n/holylabs/xingfan_lab/Lab/restic-backup`); those
+repositories were copied to lab storage with the same password, so the
+profiles go on with the same snapshots.
+
+One step by hand per machine: add its key to `~/.ssh/authorized_keys` of
+kshu on FASRC. The first run of `deploy-backup.sh` makes the key, prints
+the line to add, which starts with `restrict ssh-ed25519` and ends with
+`restic-backup@<host>`, and stops at the login (on Windows it may take up
+to two minutes to give up); run it again afterwards. The login and all
+repositories are checked before any profile is written, so a run that stops
+there leaves the backups as they were. A repository is
+created only if it does not exist and its directory is missing or empty.
+
+The check cannot tell a complete copy from a partial one: `restic cat
+config` works as soon as `config` and `keys/` have been copied, and a backup
+into a copy whose `data/` is not complete writes snapshots that point to
+missing data. So move a machine only when its copies are final:
+
+1. stop its old backups (Windows: `Disable-ScheduledTask` for each
+   `Restic-*-<Host>` task; Linux: `systemctl disable --now restic-*.timer`),
+   so that nothing more is written or pruned in the old repositories;
+2. sync the copies of its repositories once more;
+3. check each copy on FASRC, for example as kshu
+   `restic -r /n/lab_storage/xingfan_lab/Lab/restic-backup/<host>/<name> check`,
+   and compare `restic snapshots` with the old repository;
+4. then run `deploy-backup.sh` for the machine; it enables the tasks or
+   timers again, now on lab storage.
+
+On Windows `deploy-backup.sh` works over ssh, as an administrator:
+
+- installs restic with scoop if missing (and rclone, for a profile that
+  still has an `rclone:` repository);
 - puts `backup.py`, a profile `<host>-<name>.json` per profile and the
   repository password file in `C:\ProgramData\restic-backup`, readable only
   by SYSTEM, Administrators and the ssh user;
-- adds the rclone remote of the repositories, creates missing repositories;
+- makes the backup tasks' ssh key `C:\ProgramData\restic-backup\ssh\id_ed25519`
+  and, readable by the same, an ssh configuration there (`ssh\config`: the
+  host `restic-fasrc` with that key, its own `known_hosts`, `BatchMode`,
+  `ConnectTimeout 10`) and an rclone configuration (`ssh\rclone.conf`: a
+  remote `restic-fasrc` of type sftp with the same key and `known_hosts`,
+  one connection). restic 0.20 hangs when it runs Windows' OpenSSH for an
+  `sftp:` repository, so on Windows the repository becomes
+  `rclone:restic-fasrc:/n/lab_storage/...` and restic reaches FASRC through
+  rclone's own sftp client (restic option `rclone.args`, key `options` of the
+  profile). One connection keeps to one FASRC login node: a directory made
+  on one is not at once seen on another. Windows' OpenSSH logs in once with
+  the key, to record the host key and to see that the key works. The user's
+  own ssh settings, keys and rclone remotes play no part;
+- creates missing repositories;
 - registers a task `Restic-<Name>-<Host>` per profile. It uses S4U logon, so
   it runs while the user is logged off and needs no stored password.
 
+On Linux the backups run as root, so that they read every file whatever the
+permissions of the homes. `deploy-backup.sh` works with sudo, over ssh or on
+this machine:
+
+- installs restic with dnf if missing (and rclone, for an `rclone:`
+  repository), and finds a Python of 3.10 or newer for `backup.py`;
+- puts `backup.py` in `/usr/local/lib/restic-backup`, a profile
+  `<host>-<name>.json` per profile in `/etc/restic-backup` (readable by all)
+  and the repository password in `/var/lib/restic-backup`, readable by root
+  only;
+- makes root its own ssh key `/etc/restic-backup/ssh/id_ed25519` and the ssh
+  host `restic-fasrc` in `/etc/ssh/ssh_config.d/50-restic-backup.conf`;
+- creates missing repositories;
+- installs and enables `restic-<name>.service` and `restic-<name>.timer` per
+  profile, and disables a user timer of the same name set up by hand
+  earlier. The logs in `/var/log/restic-backup` are readable by the group
+  FanLabAdmin, for the backup monitor.
+
+The password goes over ssh's stdin into a file that only the login user can
+read; the root step reads it and deletes it.
+
+The backup monitor (`backup/vss-restic-backup/monitor`, on linux0 as
+FanLabAdmin) reads the repository of each profile from the profiles on the
+machines, so it follows the move once the machines are deployed again. It
+opens all repositories, Windows and Linux, through FanLabAdmin's ssh host
+`restic-fasrc` on linux0 (key `id_fasrc_monitor`), and tells the free space
+on lab storage from FASRC's quota file or, where that has no quota for the
+path, with `df` (`"destination_space": {"restic-fasrc": "vast-quota"}`).
+
+A profile with `inventory: true` (the `system` profiles) runs
+`backup/machine-inventory.sh` before each backup. It writes what the machine
+has installed and enabled into `/var/lib/restic-backup/inventory`, which is
+backed up with the rest: the packages installed with dnf, all RPMs with
+versions, the repositories, the enabled services and user timers, SELinux
+changes, disks, network, firewall and kernel modules. The `install-*` scripts
+set up a new machine; the backup brings back this one. To rebuild: install the
+release in `os-release.txt`, restore `/etc/yum.repos.d`, run
+`dnf install $(cat dnf-userinstalled.txt)`, then restore `/usr/local`, `/opt`
+and the changed files of `/etc` one by one, not all of `/etc` over the new
+system (disk UUIDs, `machine-id` and network names differ).
+
 The settings are private. `private/backup/<host>.yaml` lists the profiles of
 a host and their sources; `private/backup/defaults.yaml` holds the rest:
-the repository `GoogleDrive:Data/SchiffMoment/vss-restic-backup/<host>/<name>`,
-the daily run at 01:00, retention (the latest snapshot of every day,
-forever) and, per profile name, the excludes. A host file can override any
-of these for one profile. The repository password and the rclone remote are
-copied from gen0 over ssh, on stdin, never on a command line.
+the repository on lab storage and its ssh host (`ssh_hosts`), the daily run
+at 01:00, retention (the latest snapshot of every day, forever) and, per
+profile name, the excludes. A host file can override any of these for one
+profile. The repository password (and the rclone remote of an `rclone:`
+repository) is copied from gen0 over ssh, on stdin, never on a command
+line. For Linux, the
+keys under `linux:` in `defaults.yaml` replace the Windows paths, and
+`linux.profiles` holds the excludes per profile name.
 
 | Profile | Hosts | Sources |
 | --- | --- | --- |
 | `home` | all | `C:\Users\FanLabAdmin` without programs, caches and most of AppData (with the agents' work in `AppData\Local\Temp\claude`, and the Claude Code and Codex histories), plus data folders at the top of C: on micro0 and gen0 |
 | `labscript` | gen0, gen1 | `D:\labscript` |
-| `wavemeter` | linux0 | `/mnt/LaserLabData2/HighFinesseFringeData`, where the WS-U controller archives the HighFinesse fringe patterns. Set up by hand as FanLabAdmin with a systemd user timer at 02:00 (`deploy-backup.sh` handles Windows only); see `private/backup/linux0.yaml` |
+| `wavemeter` | linux0 | `/mnt/LaserLabData2/HighFinesseFringeData`, where the WS-U controller archives the HighFinesse fringe patterns |
+| `data` | linux0 | The rest of Data2: `jinyue`, `personal`, `ldcon-archive`, and the databases from their backups (`victoria-metrics_backup`, `influxdb_backup`) |
+| `system` | linux0, linux1 | What is needed to bring the machine back: `/etc`, `/usr/local`, the lab programs in `/opt` with their environments, the inventory of what is installed and enabled; on linux0 also the Grafana and Kea data |
+| `homes` | linux0, linux1 | `/home` without caches and programs that can be installed again |
+| `analysis` | linux0 | The analysis folders in `/mnt/LaserLabData2/labscript`; the raw shots there are mirrored from gen0 and gen1, which back them up |
 
 To see what a machine backs up, read its YAML file, run `-p`, or look at
-`C:\ProgramData\restic-backup\*.json` there.
+`C:\ProgramData\restic-backup\*.json` or `/etc/restic-backup/*.json` there.
 
 ```
 ./backup/deploy-backup.sh -p gen0    # print the profiles
 ./backup/deploy-backup.sh -n gen0    # dry run
 ./backup/deploy-backup.sh gen0
+./backup/deploy-backup.sh -n linux1  # Linux: sudo asks for the password
 ```
