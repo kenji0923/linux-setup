@@ -41,7 +41,8 @@ Windows 9.5), so rclone's own sftp client reaches the server instead. The
 profile gets the restic option rclone.args (key options) with the rclone
 configuration that apply_backup.py writes from ssh_hosts,
 kWindowsRcloneConfig, with the tasks' own key; the user's rclone remotes
-play no part.
+play no part. It also gets rclone.connections=1: rclone holds a single sftp
+connection, and restic's concurrent uploads over it hang.
 
 The repository password and the rclone remote come from the machine that
 already runs backups (kSecretHost), over ssh; they are not in the settings.
@@ -183,10 +184,15 @@ def Profiles(defaults_path, host_path, host, system):
                  f'{defaults_path}.')
       if system == 'windows':
         settings['repository'] = 'rclone:' + settings['repository'][5:]
+        # One connection between restic and rclone: rclone keeps a single
+        # sftp connection (connections = 1 in its configuration), and with
+        # restic's default of 5 concurrent uploads the first pack stalled
+        # half written and the backup hung (micro0, micro2, 2026-12-17).
         settings['options'] = [o for o in settings.get('options') or []
-                               if not o.startswith('rclone.args=')] + [
+                               if not o.startswith(('rclone.args=',
+                                                    'rclone.connections='))] + [
             f'rclone.args=serve restic --stdio --config '
-            f'{kWindowsRcloneConfig}']
+            f'{kWindowsRcloneConfig}', 'rclone.connections=1']
     if not all(re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', t) for t in daily_at):
       sys.exit(f'{name}: daily_at: use HH:MM.')
     result.append((name, daily_at, dict(extra, inventory=inventory),
