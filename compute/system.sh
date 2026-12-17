@@ -100,8 +100,8 @@ readonly kRpms=(
   mesa-libGLU-devel libX11-devel libXpm-devel libXft-devel libXext-devel
   libxml2-devel openssl-devel pcre2-devel sqlite-devel freetype-devel
   fontconfig-devel libpng-devel zlib-ng-compat-devel libzstd-devel xz-devel
-  python3-devel python3-numpy python3-h5py python3-pyzmq python3-pytest
-  python3-pyparsing python3-six python3-pillow
+  python3-devel python3-numpy python3-scipy python3-h5py python3-pyzmq
+  python3-pytest python3-pyparsing python3-six python3-pillow
   # Documents and figures
   texlive latexmk texlive-uplatex texlive-luatexja texlive-siunitx
   texlive-wrapfig texlive-ctablestack texlive-tcolorbox texlive-environ
