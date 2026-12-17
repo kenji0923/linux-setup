@@ -135,6 +135,11 @@ prefix is changed in the script, the next run installs the new one; an old
 installation in another prefix stays until it is removed by hand. ROOT moved
 from `/usr/local/root` (6.36.06) to `/opt/root` (6.40.06) this way: remove
 `/usr/local/root` once programs built against it have been built again.
+An old installation in the same prefix stops the step, except for
+OpenMolcas, which nothing is built against: the script builds the new one
+and then replaces the old one. Its recorded version includes build options
+added later (`v26.10-gen1int`), so linux0's OpenMolcas, built without
+Gen1Int, is rebuilt in place by the next run.
 
 | What                                                     | Where                          |
 |----------------------------------------------------------|--------------------------------|
@@ -144,7 +149,7 @@ from `/usr/local/root` (6.36.06) to `/opt/root` (6.40.06) this way: remove
 | ROOT 6.40.06 (until 6.36.06: `/usr/local/root`)         | `/opt/root`                    |
 | Elmer 26.2 with MPI, MUMPS, Hypre, ElmerGUI              | `/opt/elmerfem`                |
 | ngspice 45.2                                             | `/opt/ngspice`                 |
-| OpenMolcas 26.10 with OpenMP, HDF5, Libxc and the ILP64 OpenBLAS; no MPI | `/opt/OpenMolcas`  |
+| OpenMolcas 26.10 with OpenMP, HDF5, Libxc, Gen1Int (for MXTC; GPL, so do not give the binaries to others) and the ILP64 OpenBLAS; no MPI | `/opt/OpenMolcas`  |
 | LAMMPS stable 30Sep2026 update 2 (`lmp`) with MPI and OpenMP, the packages of the `most` preset, FFTW3; default integer sizes (smallbig) | `/opt/lammps` |
 | SPARTA 27Aug2026: `spa_mpi`, and `spa_kokkos_omp` for OpenMP threads (Kokkos); default integer sizes (BIG) | `/opt/sparta` |
 | gmsh 4.15.2, the official Linux SDK: GUI, OpenCASCADE, OpenMP, Python/C/C++ API | `/opt/gmsh` |
