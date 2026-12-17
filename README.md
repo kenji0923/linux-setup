@@ -340,16 +340,18 @@ the script again now and then.
 logical package (such as `xauth` or `opengl`) with its package names per
 distribution family, its development packages and the repositories it
 needs. `install-packages.sh` picks the names for the target from its
-`/etc/os-release` and installs them with its package manager. Only the
-`rhel` family (AlmaLinux, Rocky, RHEL) is filled in so far; see the comment
-at the top of `packages.yaml` for the format.
+`/etc/os-release` and installs them with its package manager. The `rhel`
+family (AlmaLinux, Rocky, RHEL) is filled in for every package, and `debian`
+(Debian, Ubuntu, WSL's Ubuntu) for the `tools` and `build` sets; see the
+comment at the top of `packages.yaml` for the format.
 
 ```
 ./packages/install-packages.sh -l                        # list sets and packages
 ./packages/install-packages.sh -n -s x11 linux2          # dry run
 ./packages/install-packages.sh -s x11 linux2             # X11 for ssh -X
 ./packages/install-packages.sh -d -s x11-libs linux2     # with headers
-./packages/install-packages.sh -s tools linux2           # gh, tmux
+./packages/install-packages.sh -s tools linux2           # gh, tmux, git, curl, Python, ...
+./packages/install-packages.sh -s tools -s build         # this machine, e.g. WSL: what the dotfiles installer needs
 ./packages/install-packages.sh -d -s all linux2          # everything
 ```
 

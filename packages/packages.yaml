@@ -13,8 +13,9 @@
 #                /etc/os-release, trying ID and then each word of ID_LIKE:
 #                AlmaLinux matches almalinux, then rhel, centos, fedora.
 #                So `rhel` covers AlmaLinux, Rocky Linux and RHEL; add
-#                `almalinux` only for an exception. Other keys to use
-#                later: fedora, debian, ubuntu, opensuse, arch.
+#                `almalinux` only for an exception. `debian` covers Debian
+#                and Ubuntu (ID_LIKE=debian), WSL's Ubuntu included. Other
+#                keys to use later: fedora, ubuntu, opensuse, arch.
 #       packages  Packages to install.
 #       devel     Development packages, installed when devel is on.
 #       repos     Repositories needed first: crb, epel (rhel family).
@@ -87,7 +88,12 @@ x11-fonts:
                xorg-x11-fonts-Type1, xorg-x11-fonts-75dpi,
                xorg-x11-fonts-100dpi]
 
-# ---- Tools ----
+# ---- Tools: command-line tools for daily work ----
+
+# The tools and build set together are what a user's own installers need,
+# such as the dotfiles' setup/install.sh, on the lab's RHEL machines and on
+# WSL's Ubuntu: install-packages.sh -s tools -s build, then gh auth login.
+# kstudy needs Python 3.11 or later (Ubuntu 24.04 or later).
 
 gh:
   description: GitHub CLI, for repositories, pull requests and issues on
@@ -96,6 +102,8 @@ gh:
   rhel:
     packages: [gh]
     repos: [epel]
+  debian:
+    packages: [gh]
 
 tmux:
   description: Terminal multiplexer; keeps long jobs, such as the compute
@@ -103,3 +111,42 @@ tmux:
   sets: [tools]
   rhel:
     packages: [tmux]
+  debian:
+    packages: [tmux]
+
+git:
+  description: Git, for repositories and the tools that installers clone
+  sets: [tools]
+  rhel:
+    packages: [git]
+  debian:
+    packages: [git]
+
+download-tools:
+  description: curl, tar, gzip and unzip, to fetch and unpack releases
+    (fzf, Deno, tree-sitter, Neovim, Codex, Claude Code)
+  sets: [tools]
+  rhel:
+    packages: [curl, tar, gzip, unzip]
+  debian:
+    packages: [curl, tar, gzip, unzip]
+
+python:
+  description: Python 3 with PyYAML; kstudy needs 3.11 or later, kslb 3.10,
+    and this repository's scripts read YAML
+  sets: [tools]
+  rhel:
+    packages: [python3, python3-pyyaml]
+  debian:
+    packages: [python3, python3-yaml]
+
+# ---- Build: compile programs from source ----
+
+build-tools:
+  description: C and C++ compilers, Make, CMake, Ninja and gettext, to build
+    programs such as Neovim and C++ projects such as roothelper
+  sets: [build]
+  rhel:
+    packages: [gcc, gcc-c++, make, cmake, ninja-build, gettext]
+  debian:
+    packages: [build-essential, cmake, ninja-build, gettext]
