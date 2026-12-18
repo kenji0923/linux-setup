@@ -1,8 +1,10 @@
 # The Windows counterpart of add_rules.py: adds the rules to the user's
 # global instruction files of AI coding agents. add-rules.sh sends it with
-# $Rules (the text) and $Dry (0 or 1) set in front of it. When CLAUDE.md
-# imports AGENTS.md (a line "@AGENTS.md"), the rules for Claude Code go into
-# .claude\AGENTS.md and are removed from CLAUDE.md, as in add_rules.py.
+# $Rules (the text), $Dry (0 or 1) and $Name (the folder in .config) set in
+# front of it. When CLAUDE.md imports AGENTS.md (a line "@AGENTS.md"), the
+# rules for Claude Code go into .claude\AGENTS.md and are removed from
+# CLAUDE.md, as in add_rules.py. The rules are also copied to
+# .config\<name>\agent-rules.md.
 
 $ErrorActionPreference = 'Stop'
 $begin = '<!-- linux-setup:file-placement begin -->'
@@ -28,6 +30,21 @@ function Remove-Rules($text) {
   if ($head.EndsWith("`r`n`r`n")) { $head = $head.Substring(0, $head.Length - 2) }
   elseif ($head.EndsWith("`n`n")) { $head = $head.Substring(0, $head.Length - 1) }
   return $head + $rest
+}
+
+$config = Join-Path $env:USERPROFILE (Join-Path '.config' $Name)
+$copy = Join-Path $config 'agent-rules.md'
+$copyText = ''
+if (Test-Path -LiteralPath $copy) { $copyText = [IO.File]::ReadAllText($copy) }
+$copyNew = $Rules.TrimEnd() + "`n"
+$copyLabel = '{0,-12} {1}' -f 'copy', $copy
+if ($copyNew -ceq $copyText) { "${copyLabel}: unchanged" } else {
+  if (-not $Dry) {
+    New-Item -ItemType Directory -Force -Path $config | Out-Null
+    [IO.File]::WriteAllText($copy, $copyNew, $utf8)
+  }
+  $would = if ($Dry) { 'would be ' } else { '' }
+  "${copyLabel}: ${would}$(if ($copyText) { 'updated' } else { 'created' })"
 }
 
 foreach ($t in $targets) {

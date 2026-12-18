@@ -25,7 +25,7 @@ import sys
 import tarfile
 
 kMarketplace = 'linux-setup'
-kSkip = {'.git', '.github', 'tests', '__pycache__'}
+kSkip = {'.git', '.github', 'tests', '__pycache__', '.agents', '.claude'}
 
 
 def main():

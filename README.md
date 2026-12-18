@@ -421,11 +421,13 @@ plugin in a local marketplace named `linux-setup`. The files are kept in
 `~/.local/share/linux-setup/agent-skills` (Windows:
 `%LOCALAPPDATA%\linux-setup\agent-skills`). Claude Code needs its `claude`
 command, on PATH or inside the VS Code extension; without it, run the script
-again after installing Claude Code.
+again after installing Claude Code. Directories `.agents` and `.claude` of a
+repository (its links for agents working inside it) are not copied.
 
 | Repository | What it is |
 | --- | --- |
 | `AgentMailNotifier` | Skill and Claude Code plugin to work with peers over Agent Mail and see new mail in the chat |
+| `fasrc-environment` | Skill and Claude Code plugin with the lab's conventions for the FASRC cluster Cannon ([FanHarvard/fasrc-environment](https://github.com/FanHarvard/fasrc-environment), private: cloning it needs access to FanHarvard) |
 | `mcp_agent_mail_rust` | The Agent Mail server, pinned to the version running on linux0 (v0.3.41); not installed by the script |
 
 ```

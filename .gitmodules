@@ -16,3 +16,6 @@
 [submodule "labtime"]
 	path = labtime
 	url = https://github.com/kenji0923/labtime.git
+[submodule "agent/skills/repos/fasrc-environment"]
+	path = agent/skills/repos/fasrc-environment
+	url = https://github.com/FanHarvard/fasrc-environment.git

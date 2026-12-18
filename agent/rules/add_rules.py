@@ -3,14 +3,24 @@ of AI coding agents. Runs as the login user on the target; sent by
 add-rules.sh, which passes the rules as base64.
 
 The rules go between two marker lines, so running this again replaces them
-in place. Everything else in the files is left as it is. A file that is a
-symbolic link, as in a dotfiles repository, is written through the link.
+in place. Everything else in the files is left as it is. The rules are also
+written to ~/.config/<name>/agent-rules.md, the copy that a dotfiles
+repository can import.
+
+A file that is a symbolic link, as in a dotfiles repository, is written
+through the link; whether to commit or revert the change is up to that
+repository.
 
 When ~/.claude/CLAUDE.md imports AGENTS.md (a line "@AGENTS.md"), Claude
 Code reads ~/.claude/AGENTS.md as well, so the rules go there instead and
 are removed from CLAUDE.md; otherwise Claude Code would read them twice.
 
-Usage: add_rules.py <rules-base64> <dry: 0|1>
+Given users, it runs as root (Linux) and does this for each of them: it
+switches to the user (uid, gid and groups) before touching any file, so the
+files it makes belong to the user, and through a symbolic link it can write
+only what the user could write.
+
+Usage: add_rules.py <rules-base64> <dry: 0|1> <name> [user,user,...]
 """
 
 import base64
@@ -79,10 +89,17 @@ def Merge(text, rules):
   return text + '\n' + block, 'added'
 
 
-def main():
-  rules = base64.b64decode(sys.argv[1]).decode()
-  dry = sys.argv[2] == '1'
-  home = os.path.expanduser('~')
+def Apply(rules, dry, home, name):
+  config = os.path.join(home, '.config', name)
+  copy = os.path.join(config, 'agent-rules.md')
+  text = ''
+  if os.path.exists(copy):
+    with open(copy, encoding='utf-8') as f:
+      text = f.read()
+  if not dry:
+    os.makedirs(config, exist_ok=True)
+  Write(f'{"copy":12} {copy}', copy, rules.rstrip() + '\n', text,
+        'created' if not text else 'updated', dry)
   done = set()
   for agent, directory, name, create in kTargets:
     directory = os.path.join(home, directory)
@@ -115,6 +132,54 @@ def main():
         text = f.read()
     new, what = Merge(text, rules)
     Write(label, path, new, text, what, dry)
+
+
+def ApplyAs(user, rules, dry, name):
+  """Runs Apply() as another user, in a child process. Returns success."""
+  import pwd
+  try:
+    entry = pwd.getpwnam(user)
+  except KeyError:
+    print(f'{user}: no such user, skipped')
+    return False
+  if not os.path.isdir(entry.pw_dir):
+    print(f'{user}: no home directory {entry.pw_dir}, skipped')
+    return False
+  print(f'== {user}', flush=True)
+  pid = os.fork()
+  if pid == 0:
+    code = 1
+    try:
+      os.setgroups(os.getgrouplist(user, entry.pw_gid))
+      os.setgid(entry.pw_gid)
+      os.setuid(entry.pw_uid)
+      os.environ['HOME'] = entry.pw_dir
+      os.umask(0o022)
+      Apply(rules, dry, entry.pw_dir, name)
+      code = 0
+    except Exception as error:
+      print(f'{user}: failed: {error}')
+    finally:
+      sys.stdout.flush()
+      os._exit(code)
+  _, status = os.waitpid(pid, 0)
+  return status == 0
+
+
+def main():
+  rules = base64.b64decode(sys.argv[1]).decode()
+  dry = sys.argv[2] == '1'
+  name = sys.argv[3]
+  users = [u for u in (sys.argv[4] if len(sys.argv) > 4 else '').split(',')
+           if u]
+  if not users:
+    Apply(rules, dry, os.path.expanduser('~'), name)
+    return
+  if os.geteuid() != 0:
+    sys.exit('Giving users needs root.')
+  results = [ApplyAs(user, rules, dry, name) for user in users]
+  if not all(results):
+    sys.exit(1)
 
 
 main()
