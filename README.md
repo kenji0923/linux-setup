@@ -457,6 +457,35 @@ for h in micro0 micro1 micro2 gen0 gen1 linux1 linux2; do
 done
 ```
 
+## github/
+
+`gh-login.sh` logs the GitHub CLI (`gh`) of the shared account FanLabAdmin
+in with the lab's GitHub account `fan-harvard`, on the lab PCs over ssh (or
+this machine), makes it git's credentials for github.com (`gh auth
+setup-git`), and checks the result: `gh api user`, `gh repo view` of a
+private FanHarvard repository, and `git ls-remote` over https. The token is
+typed in by hand once (hidden), checked with GitHub to belong to
+`fan-harvard`, and sent to each host on ssh's stdin, never in a command
+line or file. People commit under their own name and GitHub email (see
+the agent rules); only the push credentials are shared.
+
+```
+./github/gh-login.sh -c gen0 gen1 micro0 micro1 micro2      # only check
+./github/gh-login.sh -x -i gen0 gen1 micro0 micro1 micro2   # log in
+```
+
+`-x` logs out other accounts that gh holds there, `-i` installs gh with
+scoop where it is missing, `-n` is a dry run, `-a`/`-r` change the account
+and the repository checked. Run it in a terminal (it reads the token from
+`/dev/tty`). gh keeps the token in the Windows Credential Manager when it
+can, else (over ssh there is no keyring) in `%APPDATA%\GitHub
+CLI\hosts.yml`, readable by FanLabAdmin; the script reports which. A token
+that an earlier login on the desktop put in the keyring wins over that file
+in desktop sessions and cannot be seen over ssh: if gh works over ssh but
+not on the desktop, run `gh auth logout` there and this script again. The
+script also shows the global git identity of the account, which commits
+take unless the person's own is given (see the GitHub rules for agents).
+
 ## backup/
 
 Daily restic backups of the Windows and Linux machines with

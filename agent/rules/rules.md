@@ -88,14 +88,7 @@
   `gh repo clone FanHarvard/fasrc-environment <that path>`, writing the
   path out in full (PowerShell and cmd do not expand `~`). It is a draft:
   follow it unless the user says otherwise.
-- If `gh` is missing, not logged in (`gh auth status`) or cannot see
-  FanHarvard, ask the user to make it usable: install the GitHub CLI, run
-  `gh auth login` in their own terminal (in Claude Code, `! gh auth
-  login`), and get access to the FanHarvard organization if needed.
-  Continue after they confirm; never ask for their token. On an account
-  that several people share (FanLabAdmin on the Windows PCs), tell them
-  that the login then works for everyone on that account and commits and
-  pushes as them, and suggest `gh auth logout` when they are done.
+- For `gh` and GitHub access, see "GitHub" below.
 - Each member works in their own `/n/holylabs/xingfan_lab/Lab/<user>`
   (`program`, `environment`, `project`) and
   `/n/netscratch/xingfan_lab/<user>`, where `<user>` is their FASRC login
@@ -111,3 +104,46 @@
   and the folders above it need `g+x` so others can reach it. Add or
   update its entry in `inventory.md`, and ask the user before you commit
   and push that repository.
+
+## GitHub
+
+- On a lab machine where you run as the shared account FanLabAdmin (the
+  Windows PCs gen0, gen1, micro0, micro1, micro2), the GitHub CLI `gh` is
+  set up with the lab's GitHub account `fan-harvard` and gives git its
+  credentials for github.com. Use it for the lab's repositories at
+  https://github.com/FanHarvard: clone, pull, push, `gh`.
+- Check which account is active before you push: `gh api user --jq
+  .login` (`gh auth status` lists every account, not only the active
+  one). If it is someone's own account, ask the user whether it is theirs
+  and meant for this work; if not, switch back with `gh auth switch
+  --user fan-harvard` and tell the user that the other account is still
+  logged in.
+- Commit as the person you work for, never as `fan-harvard`, FanLabAdmin,
+  or whoever is in the global git config of the shared account (it may be
+  another member): use their name and the email address linked to their
+  GitHub account. Pass them to every git command that makes commits
+  (`commit`, `pull` with a merge, `merge`, `rebase`, `cherry-pick`,
+  `revert`, `commit --amend`), for example `git -c user.name="<name>" -c
+  user.email="<email>" pull`; put them in a clone's own config only when
+  the clone is that person's alone. If you do not know them, ask the user.
+- If `gh` does not work (missing, no `fan-harvard` login, or a push to
+  FanHarvard refused), stop and tell the user. They log in again as
+  `fan-harvard` with the token kept in the lab's notes (OneNote and the
+  like): `gh auth login` in their own terminal, GitHub.com, HTTPS, yes to
+  authenticating git, paste the token (then `gh auth setup-git`); or they
+  ask the maintainer, who runs `github/gh-login.sh` of linux-setup, which
+  also installs a missing gh. Continue after they confirm.
+- Never read, print or pass on a token: do not ask for it, do not run `gh
+  auth token` or `gh auth status --show-token`, do not open gh's
+  `hosts.yml`, and do not set `GH_TOKEN` yourself. Let `gh` and git use
+  the stored login.
+- Users may also log in with their own GitHub account (`gh auth login`).
+  On a shared account, remind them when the work is done to log it out
+  (`gh auth logout --user <their account>`) and to make `fan-harvard`
+  active again (`gh auth switch --user fan-harvard`), so that the next
+  person does not work as them.
+- On other machines and accounts, use the user's own `gh` login. If gh is
+  missing, not logged in, or cannot reach a FanHarvard repository, ask the
+  user to install the GitHub CLI, run `gh auth login` in their own
+  terminal, and get access to the FanHarvard organization if needed;
+  continue after they confirm.
