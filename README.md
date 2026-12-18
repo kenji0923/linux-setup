@@ -588,6 +588,46 @@ not on the desktop, run `gh auth logout` there and this script again. The
 script also shows the global git identity of the account, which commits
 take unless the person's own is given (see the GitHub rules for agents).
 
+## windows/
+
+### Untrusted folder links (junctions)
+
+Windows does not let elevated programs follow a directory junction that a
+program without elevation made: it fails with error 448,
+ERROR_UNTRUSTED_MOUNT_POINT ("The path cannot be traversed because it
+contains an untrusted mount point"). An administrator's ssh session is
+elevated (Windows OpenSSH gives an administrator a full, elevated token),
+so everything run over
+ssh, the agents and their tools included, cannot see such folders, while
+the same folders work on the desktop. Scheduled tasks and services that run
+with highest privileges are affected in the same way.
+
+scoop, run from the desktop, makes such junctions: each app's `current`,
+and links into `scoop\persist` such as a Python's `Lib\site-packages` and
+`Scripts`. The case that showed it (2026-12-18): over ssh, scoop's Python
+on gen0 said "No module named pip" although pip was installed, because it
+could not see its site-packages. A survey that day found 17 such junctions
+on gen0, 15 on gen1, 1 on micro0, 9 on micro1 and 9 on micro2; junctions
+made over ssh (elevated) were fine.
+
+`trust-links.sh` finds them (in scoop's `apps` and `persist`, at the top of
+the home folder and of each fixed drive) and makes each again from the
+elevated ssh session, with the same target, which makes it trusted.
+`rmdir` removes only the junction, never the files of its target; a
+junction whose target is not a folder on a local NTFS drive (for example
+`D:\GoogleDrive`, a Google Drive volume) is only reported. A program
+running from such a folder cannot open new files through it for the moment
+it is made again. Run it again after scoop installed or updated apps from
+the desktop, or update scoop apps over ssh instead.
+
+```
+./windows/trust-links.sh -n gen0   # list the untrusted junctions
+./windows/trust-links.sh gen0      # make them again
+```
+
+Not run yet on any PC (2026-12-18). Until then, tools used over ssh work
+around it; `agent/mail/connect-agent-mail.sh` uses pip from `scoop\persist`.
+
 ## backup/
 
 Daily restic backups of the Windows and Linux machines with
