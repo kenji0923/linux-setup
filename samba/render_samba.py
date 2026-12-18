@@ -12,6 +12,10 @@ The YAML format (see samba/example.yaml):
     sambausers: [kshu]
   users: [kshu]                # Samba accounts; the password is asked for
                                # each one that has none yet
+  random_password_users: [bob] # Samba accounts that get a random password
+                               # instead, written to ~/samba-password.txt
+                               # (only the user can read it); they change
+                               # it with smbpasswd
   selinux:
     booleans: {samba_export_all_rw: true}
   shares:
@@ -52,7 +56,8 @@ kGlobalDefaults = {
 }
 kShareKeys = {'path', 'comment', 'users', 'writable', 'browseable',
               'selinux_label', 'options'}
-kTopKeys = {'hostname', 'global', 'homes', 'groups', 'users', 'selinux',
+kTopKeys = {'hostname', 'global', 'homes', 'groups', 'users',
+            'random_password_users', 'selinux',
             'shares'}
 
 
@@ -135,6 +140,8 @@ def Render(path):
       'smb_conf': smb_conf,
       'groups': groups,
       'users': [str(u) for u in data.get('users') or []],
+      'random_users': [str(u) for u in data.get('random_password_users')
+                       or []],
       'booleans': {k: bool(v) for k, v in booleans.items()},
       'labels': labels,
   }

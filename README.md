@@ -133,7 +133,8 @@ before the script existed, is brought under it with `-a`; only what it lacks
 The script records the version and prefix of each step. After a version or
 prefix is changed in the script, the next run installs the new one; an old
 installation in another prefix stays until it is removed by hand. ROOT moved
-from `/usr/local/root` (6.36.06) to `/opt/root` (6.40.06) this way: remove
+from `/usr/local/root` (6.36.06) to `/opt/root` (6.40.06) this way; the old
+one was removed from linux0 and linux2 on 2026-12-18. Elsewhere, remove
 `/usr/local/root` once programs built against it have been built again.
 An old installation in the same prefix stops the step, except for
 OpenMolcas, which nothing is built against: the script builds the new one
@@ -146,7 +147,7 @@ Gen1Int, is rebuilt in place by the next run.
 | Development RPMs (MPI, BLAS/LAPACK, MUMPS, Hypre, HDF5, Qt, TeX Live, ...) from AlmaLinux, CRB and EPEL | |
 | PETSc 3.25.1, complex, 64-bit indices, OpenMP; opt and debug arches | `/opt/petsc`          |
 | SLEPc 3.25.1 on the PETSc above                          | `/opt/slepc`                   |
-| ROOT 6.40.06 (until 6.36.06: `/usr/local/root`)         | `/opt/root`                    |
+| ROOT 6.40.06                                             | `/opt/root`                    |
 | Elmer 26.2 with MPI, MUMPS, Hypre, ElmerGUI              | `/opt/elmerfem`                |
 | ngspice 45.2                                             | `/opt/ngspice`                 |
 | OpenMolcas 26.10 with OpenMP, HDF5, Libxc, Gen1Int (for MXTC; GPL, so do not give the binaries to others) and the ILP64 OpenBLAS; no MPI | `/opt/OpenMolcas`  |
@@ -173,31 +174,42 @@ with `--mw`/`--aw` or `--gb`/`--ag`, and the threads of each process with
 
 Log: `/var/log/linux-setup-compute.log` on the target.
 
-The script sets up no user. Each user who wants these tools adds a block to
-`~/.bashrc` with `compute/setup-user.sh`, as that user, then logs in again:
+The script sets up no user. Each user who wants these tools runs
+`compute/setup-user.sh`, as that user, then logs in again. It writes the
+environment to `~/.config/linux-setup/compute.sh` and adds to `~/.bashrc`,
+between marker lines, a few lines that load that file:
 
 ```
-./compute/setup-user.sh -n user@host    # show the change
-./compute/setup-user.sh user@host       # add or update the block
-./compute/setup-user.sh -r user@host    # remove it
+./compute/setup-user.sh -n user@host    # show the changes
+./compute/setup-user.sh user@host       # write or update compute.sh
+./compute/setup-user.sh -r user@host    # remove compute.sh and the lines
 ```
 
-The block (in `compute/bashrc.sh`) sources ROOT's `thisroot.sh`, sets
-`PETSC_DIR`, `SLEPC_DIR`, `PETSC_ARCH` (unless set), loads the Open MPI
-module, sets `MOLCAS` and `MOLCAS_WORKDIR`, and adds Elmer, ngspice,
-OpenMolcas, LAMMPS, SPARTA, gmsh and Palace to `PATH` and gmsh to
-`PYTHONPATH`, each only when it is installed. Running the script again
-replaces the block; the old `~/.bashrc` is kept in `~/.cache/linux-setup/`.
-When `~/.bashrc` is a link (into a dotfiles repository), the file it points
-to is changed.
+`-c name` uses `~/.config/<name>` instead of `~/.config/linux-setup`.
+
+The environment (in `compute/bashrc.sh`) sources ROOT's `thisroot.sh`, sets
+`PETSC_DIR`, `SLEPC_DIR`, `PETSC_ARCH` (unless set; `arch-linux-c-opt`),
+`PETSC_ARCH_OPT` and `PETSC_ARCH_DEBUG` (the names of the two builds),
+loads the Open MPI module, sets `MOLCAS` and `MOLCAS_WORKDIR`, and adds
+Elmer, ngspice, OpenMolcas, LAMMPS, SPARTA, gmsh and Palace to `PATH` and
+gmsh to `PYTHONPATH`, each only when it is installed, so the same loading
+lines work on every machine. Running the script again rewrites `compute.sh`;
+old files are kept in `~/.cache/linux-setup/`. When `~/.bashrc` is a link
+(into a dotfiles repository), the file it points to gets the few loading
+lines, while the environment itself stays in `compute.sh`, out of the
+repository; commit or revert the lines there. An older
+version put the whole environment in `~/.bashrc`; running the script again
+replaces it with the loading lines.
 
 Not covered: SIMION, which is licensed; install it by hand as below.
 
 ### SIMION by hand
 
-linux0 has the SIMION 8.1 command-line build for Linux (no GUI, built on
-Ubuntu 26.04 for x86-64) in `/usr/local/simion-ubuntu2604-20260528`; new
-installations go into `/opt/simion-<build>`. The directory can be moved:
+linux2 has the SIMION 8.1 command-line build for Linux (no GUI, built on
+Ubuntu 26.04 for x86-64) in `/opt/simion-ubuntu2604-20260528`, with a link
+`/usr/local/simion-ubuntu2604-20260528` for scripts that use the old path
+(linux0 had it there; it goes from linux0 once linux2 takes over the
+computing). New installations go into `/opt/simion-<build>`. The directory can be moved:
 SIMION finds its key and Lua libraries next to the executable. It
 needs only the C, C++ and OpenMP runtime libraries, which the `rpm` step
 installs.
@@ -334,6 +346,74 @@ It sets `HOME_MODE 0755` in `/etc/login.defs`, so that new users get open
 homes. Programs that write files as 600 are not affected by the umask; run
 the script again now and then.
 
+## remote-desktop/
+
+`remote-login.sh` lets every user log in to a Linux machine over Remote
+Desktop (RDP) with GNOME's Remote Login: the client first gives the
+machine's shared RDP user name and password, then each user logs in at the
+login screen with their own account and gets a desktop of their own. It
+installs gnome-remote-desktop, makes a TLS certificate, asks for the shared
+credentials when none are set (`-c` to set new ones), hides the shutdown
+buttons and the user list of the login screen, and opens RDP in the
+firewall's default zone.
+
+```
+./remote-desktop/remote-login.sh -n linux0     # look (linux0 is set up)
+./remote-desktop/remote-login.sh linux2
+```
+
+## storage/
+
+Lab data disks: the HDDs for big data (`/mnt/LaserLabData2` on linux0,
+`/mnt/LaserLabData3` on linux2). Only root adds or removes entries at the top
+of a disk; everyone keeps their files in `<disk>/personal/<user>`.
+
+`data-disk.sh` formats an empty disk and mounts it at boot (GPT, one
+partition, xfs by default, `/etc/fstab` by UUID with `nofail`). It stops if
+the disk has partitions, a file system or any other signature, and asks for
+the disk's serial number before it erases anything:
+
+```
+./storage/data-disk.sh -n /dev/sda /mnt/LaserLabData3 linux2   # check only
+./storage/data-disk.sh /dev/sda /mnt/LaserLabData3 linux2
+```
+
+`personal-dirs.sh` sets the layout: the top folder and `personal` become
+root:root 0755, and each user (default kshu, FanLabAdmin, jinyue, huaxu) gets
+`personal/<user>`. A folder `<disk>/<user>` that the user already owns is
+moved there (a rename, instant) and replaced by a link, so old paths keep
+working. Entries already at the top are left as they are.
+
+```
+./storage/personal-dirs.sh -n /mnt/LaserLabData2                # dry run
+./storage/personal-dirs.sh /mnt/LaserLabData2
+./storage/personal-dirs.sh /mnt/LaserLabData3 linux2
+```
+
+New top-level folders (for a service, a shared data set) are made by an
+administrator: `sudo mkdir /mnt/LaserLabData2/<name>`, then `chown` it to its
+owner.
+
+Every machine reaches the `personal` folder of every data disk. The disks,
+their hosts and the Windows drive letters are in
+`private/storage/data-disks.yaml`. `personal-mounts.sh` runs on each Linux
+machine: it exports the machine's own `personal` over NFS to the other Linux
+machines (user ids are the same there, so ownership holds) and mounts the
+others at `/mnt/LaserLabData<N>/personal`, Linux disks over NFS and Windows
+disks over CIFS, as automounts with `nofail`. `personal-drives.sh` maps them
+on a Windows machine as drive letters (H: to K:); the Linux disks are
+reached through the Samba shares `LaserLabData<N>-personal`
+(`samba/enable-samba.sh`, with `private/samba/<host>.yaml`).
+
+```
+./samba/enable-samba.sh linux0                 # LaserLabData2-personal
+./samba/enable-samba.sh linux2                 # LaserLabData3-personal
+./storage/personal-mounts.sh -n linux2         # look first
+./storage/personal-mounts.sh linux0
+./storage/personal-mounts.sh linux2
+for h in gen0 gen1 micro0 micro1 micro2; do ./storage/personal-drives.sh "$h"; done
+```
+
 ## packages/
 
 `packages.yaml` is a distribution-independent package list: each key is a
@@ -374,6 +454,11 @@ The YAML files are private: they live in the submodule `private/`
 `samba/example.yaml` for the format; any smb.conf parameter can go under
 `global:` or a share's `options:`.
 
+Users listed under `random_password_users` get a random Samba password
+instead of being asked for one. It is written to `~/samba-password.txt`,
+which only the user can read; they change it with `smbpasswd` on that
+machine and delete the file.
+
 ```
 git submodule update --init                # fetch private/ (needs access)
 ./samba/enable-samba.sh -p linux0          # print the smb.conf it would write
@@ -398,17 +483,30 @@ also when they run in VS Code connected over Remote-SSH, since the extensions
 run on the remote host; the files must therefore be on the host the code
 runs on. The rules ask the agents to keep what they make in the place the
 user names, or else in
-`~/scratch/<document|calculation|analysis|measurement>/YYYY-MM-DD_<description>`,
-and not in temporary directories, Downloads or drive roots.
+`~/labbook/<document|calculation|analysis|measurement>/YYYY-MM-DD_<description>`,
+and not in temporary directories, Downloads or drive roots. Software used
+again and again (control software, libraries, tools) gets a git repository
+of its own, `~/labbook/software/[<group>/]<package-name>`, built in its
+`tmp/`. `~/labbook` is backed up except for the `tmp` folder of each working
+directory or repository, which holds trial runs, builds and files that can
+be made again. `~/scratch`, its former name, is
+left as it is and stays backed up; agents copy what they continue from there
+into `~/labbook`.
 
 The rules sit between marker lines, so after editing `rules.md`, run the
-script again to replace them; the rest of each file is kept. A file that is a
-symbolic link, for example into a dotfiles repository, is written through the
-link.
+script again to replace them; the rest of each file is kept. They are also
+copied to `~/.config/linux-setup/agent-rules.md` (`-c name` for another folder).
+A file that is a symbolic link, for example into a dotfiles repository, is
+written through the link; commit or revert the change in the repository.
+
+On Linux, `-u` changes the files of other users with sudo, without their
+passwords: for each user, the script switches to that user before it touches
+a file, so the files stay theirs and a link leads only where they could write.
 
 ```
 ./agent/rules/add-rules.sh -n micro0     # dry run: which files would change
 for h in micro0 micro1 micro2 gen0 gen1; do ./agent/rules/add-rules.sh $h; done
+./agent/rules/add-rules.sh -u FanLabAdmin,jinyue,huaxu linux0   # Linux, sudo
 ```
 
 ### skills/: shared skills and plugins

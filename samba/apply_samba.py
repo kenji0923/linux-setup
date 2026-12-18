@@ -19,6 +19,7 @@ import grp
 import json
 import os
 import pwd
+import secrets
 import shlex
 import shutil
 import socket
@@ -168,18 +169,43 @@ def Firewall(run, smb_xml):
   run.Run(['firewall-cmd', '--reload'])
 
 
-def Users(run, users):
+def RandomPassword(run, user, entry):
+  """Give <user> a random Samba password, written to ~/samba-password.txt,
+  which only the user can read. The password is not shown."""
+  path = os.path.join(entry.pw_dir, 'samba-password.txt')
+  if run.dry:
+    print(f'  would give {user} a random Samba password in {path}',
+          flush=True)
+    return
+  password = secrets.token_urlsafe(12)
+  print(f'  run: smbpasswd -a -s {user} (random password)', flush=True)
+  subprocess.run(['smbpasswd', '-a', '-s', user], check=True, text=True,
+                 input=f'{password}\n{password}\n',
+                 stdout=subprocess.DEVNULL)
+  fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+  with os.fdopen(fd, 'w') as f:
+    f.write(f'Your Samba password on {socket.gethostname()}: {password}\n'
+            'Change it with smbpasswd (it asks for this one first), then\n'
+            'delete this file.\n')
+  os.chown(path, entry.pw_uid, entry.pw_gid)
+  print(f'  wrote {path} (only {user} can read it)', flush=True)
+
+
+def Users(run, users, random_users):
   existing = {line.split(':')[0]
               for line in Output(['pdbedit', '-L']).splitlines()
               if ':' in line} if shutil.which('pdbedit') else set()
-  for user in users:
+  for user in users + [u for u in random_users if u not in users]:
     if user in existing:
       print(f'  {user} has a Samba password already.', flush=True)
       continue
     try:
-      pwd.getpwnam(user)
+      entry = pwd.getpwnam(user)
     except KeyError:
       sys.exit(f'User {user} does not exist here; create it first.')
+    if user in random_users and user not in users:
+      RandomPassword(run, user, entry)
+      continue
     if run.dry:
       print(f'  would ask for the Samba password of {user}', flush=True)
       continue
@@ -220,7 +246,7 @@ def main():
   print('== Firewall', flush=True)
   Firewall(run, smb_xml)
   print('== Samba users', flush=True)
-  Users(run, plan['users'])
+  Users(run, plan['users'], plan.get('random_users', []))
   print('== Service', flush=True)
   Service(run, changed)
   print('\nDry run: nothing changed.' if run.dry else '\nDone.')

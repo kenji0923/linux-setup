@@ -30,11 +30,8 @@ read -r -d '' kEnvironment <<'EOF' || true
 # as a new run of that script replaces this file.
 
 # ROOT: PATH, LD_LIBRARY_PATH and PYTHONPATH for root, PyROOT and cling.
-# /usr/local/root is where ROOT was before 6.40.06.
 if [ -f /opt/root/bin/thisroot.sh ]; then
   . /opt/root/bin/thisroot.sh
-elif [ -f /usr/local/root/bin/thisroot.sh ]; then
-  . /usr/local/root/bin/thisroot.sh
 fi
 
 # PETSc and SLEPc, for builds that use them. PETSC_ARCH chooses the build:

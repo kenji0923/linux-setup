@@ -7,6 +7,7 @@ homes: true                   # \\host\<user> for each user's home
 groups:                       # Unix groups to create, with members to add
   sambausers: [alice, bob]
 users: [alice, bob]           # Samba accounts; passwords asked when missing
+random_password_users: []     # random password in ~/samba-password.txt instead
 selinux:
   booleans:
     samba_export_all_rw: false
