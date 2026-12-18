@@ -114,10 +114,11 @@
   https://github.com/FanHarvard: clone, pull, push, `gh`.
 - Check which account is active before you push: `gh api user --jq
   .login` (`gh auth status` lists every account, not only the active
-  one). If it is someone's own account, ask the user whether it is theirs
-  and meant for this work; if not, switch back with `gh auth switch
-  --user fan-harvard` and tell the user that the other account is still
-  logged in.
+  one). If it is someone's own account, you may use it, but warn the
+  user first: the account is theirs (or another member's) and stays
+  logged in for everyone on the shared account; recommend switching to
+  `fan-harvard` (`gh auth switch --user fan-harvard`, or logging in again
+  as below) and logging the own account out when done.
 - Commit as the person you work for, never as `fan-harvard`, FanLabAdmin,
   or whoever is in the global git config of the shared account (it may be
   another member): use their name and the email address linked to their
