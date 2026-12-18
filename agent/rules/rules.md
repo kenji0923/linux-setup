@@ -119,14 +119,18 @@
   logged in for everyone on the shared account; recommend switching to
   `fan-harvard` (`gh auth switch --user fan-harvard`, or logging in again
   as below) and logging the own account out when done.
-- Commit as the person you work for, never as `fan-harvard`, FanLabAdmin,
-  or whoever is in the global git config of the shared account (it may be
-  another member): use their name and the email address linked to their
-  GitHub account. Pass them to every git command that makes commits
-  (`commit`, `pull` with a merge, `merge`, `rebase`, `cherry-pick`,
-  `revert`, `commit --amend`), for example `git -c user.name="<name>" -c
-  user.email="<email>" pull`; put them in a clone's own config only when
-  the clone is that person's alone. If you do not know them, ask the user.
+- Commit as the person you work for, never as `fan-harvard` or
+  FanLabAdmin: their name and the email address linked to their GitHub
+  account. The global git identity of FanLabAdmin on a PC is that of its
+  main user (gen0, micro0: Jinyue365; gen1, micro1: Huaxu). Before the
+  first commit, check it (`git config user.name`, `git config
+  user.email`) and ask the user whether they are that person. If not, give
+  their own identity to every git command that makes commits (`commit`,
+  `pull` with a merge, `merge`, `rebase`, `cherry-pick`, `revert`,
+  `commit --amend`), for example `git -c user.name="<name>" -c
+  user.email="<email>" pull`, or set it in a clone that is theirs alone
+  (`git config user.name ...` inside it, which overrides the global one).
+  If no identity is set or you do not know theirs, ask the user.
 - If `gh` does not work (missing, no `fan-harvard` login, or a push to
   FanHarvard refused), stop and tell the user. They log in again as
   `fan-harvard` with the token kept in the lab's notes (OneNote and the
