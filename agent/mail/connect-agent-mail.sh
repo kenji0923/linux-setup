@@ -8,39 +8,44 @@
 #
 # The token is read from the server's agent-mail.env, directly when this
 # machine is the server and the file is readable, otherwise over ssh from
-# linux0. It goes to the target on stdin, never on a command line.
+# linux0 (see -s). It goes to the target on stdin, never on a command line.
 #
-# Usage: connect-agent-mail.sh [-n] [-u url] [[user@]host]
+# Usage: connect-agent-mail.sh [-n] [-u url] [-s [user@]server] [[user@]host]
 #   -n  Dry run: show what would be done.
 #   -u  The MCP URL. Default: the lab address http://192.168.1.5:8765/mcp/.
 #       Clients on the campus subnet use http://140.247.108.25:8765/mcp/.
+#   -s  Where to read the token over ssh, as an account that can read it
+#       (FanLabAdmin or a member of its group). Default: linux0, as in the
+#       ssh config. On a machine without that alias, for example
+#       -s <you>@192.168.1.5 (campus: <you>@140.247.108.25).
 
 set -euo pipefail
 
 readonly kScriptDir="$(cd "$(dirname "$0")" && pwd)"
 source "${kScriptDir}/../../lib/run-payload.sh"
 readonly kTokenFile=/home/FanLabAdmin/.config/containers/systemd/agent-mail.env
-readonly kServer=linux0
 
 dry=0
 url=http://192.168.1.5:8765/mcp/
-while getopts "nu:" option; do
+server=linux0
+while getopts "nu:s:" option; do
   case "${option}" in
     n) dry=1 ;;
     u) url="${OPTARG}" ;;
+    s) server="${OPTARG}" ;;
     *) exit 1 ;;
   esac
 done
 shift $((OPTIND - 1))
 if [[ $# -gt 1 ]]; then
-  echo "Usage: $(basename "$0") [-n] [-u url] [[user@]host]" >&2
+  echo "Usage: $(basename "$0") [-n] [-u url] [-s [user@]server] [[user@]host]" >&2
   exit 1
 fi
 
 if [[ -r "${kTokenFile}" ]]; then
   line="$(grep -m1 '^HTTP_BEARER_TOKEN=' "${kTokenFile}" || true)"
 else
-  line="$(ssh -o ConnectTimeout=10 "${kServer}" \
+  line="$(ssh -o ConnectTimeout=10 "${server}" \
     "grep -m1 '^HTTP_BEARER_TOKEN=' ${kTokenFile}" < /dev/null || true)"
 fi
 if [[ ! "${line}" =~ ^HTTP_BEARER_TOKEN=[[:xdigit:]]{64}$ ]]; then

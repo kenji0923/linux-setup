@@ -559,6 +559,19 @@ for h in micro0 micro1 micro2 gen0 gen1 linux1 linux2; do
 done
 ```
 
+Anyone whose linux0 account is in the group FanLabAdmin (or who can log
+in as FanLabAdmin) can also do it for themselves, on their own Linux
+machine, from a fresh clone (only the public submodule AgentMailNotifier is
+needed). `-s` says where to read the token over ssh; the default is the ssh
+alias `linux0`.
+
+```
+git submodule update --init agent/skills/repos/AgentMailNotifier
+./agent/mail/connect-agent-mail.sh -s <you>@192.168.1.5
+./agent/skills/install-skills.sh
+# Harvard network: -s <you>@140.247.108.25 -u http://140.247.108.25:8765/mcp/
+```
+
 ## github/
 
 `gh-login.sh` logs the GitHub CLI (`gh`) of the shared account FanLabAdmin
