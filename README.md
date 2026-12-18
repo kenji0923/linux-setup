@@ -544,8 +544,12 @@ stores it in the user's environment: on Windows the user variables
 on a command line. It then registers the MCP server `agent-mail` in
 `~/.claude.json`, `~/.codex/config.toml` and
 `~/.config/opencode/opencode.json`, which name the token variable but do not
-hold its value, installs `websockets` for the Codex watcher with pip, and
-checks that the server answers. Restart VS Code (on a remote host, its
+hold its value, installs `websockets` for the Codex watcher with pip
+(`--user`), and checks that the server answers. Over ssh, an administrator
+on Windows runs elevated, and Windows does not let elevated programs follow
+the folder link that scoop makes for a Python's `site-packages` ("untrusted
+mount point"), so pip seems missing there; the script then uses pip from
+`scoop\persist\<python>\Lib\site-packages` directly. Restart VS Code (on a remote host, its
 server) and the agents afterwards so that they see the new environment.
 
 ```

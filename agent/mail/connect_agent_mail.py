@@ -169,6 +169,21 @@ def SetCodex(url, dry):
   Report('Codex', path, 'added' if old else 'created', dry)
 
 
+def ScoopSitePackages(python):
+  """Returns scoop\\persist\\<app>\\Lib\\site-packages of a scoop Python, if
+  it holds pip, else None."""
+  parts = os.path.normcase(os.path.abspath(python)).split(os.sep)
+  if 'scoop' not in parts or 'apps' not in parts:
+    return None
+  apps = parts.index('apps')
+  if apps + 1 >= len(parts) or parts[apps - 1] != 'scoop':
+    return None
+  root = os.sep.join(python.split(os.sep)[:apps])  # ...\scoop, original case
+  path = os.path.join(root, 'persist', python.split(os.sep)[apps + 1], 'Lib',
+                      'site-packages')
+  return path if os.path.isdir(os.path.join(path, 'pip')) else None
+
+
 def InstallWebsockets(dry):
   python = sys.executable
   check = subprocess.run([python, '-c', 'import websockets'],
@@ -176,16 +191,28 @@ def InstallWebsockets(dry):
   if check.returncode == 0:
     Report('websockets', python, 'unchanged', dry)
     return
+  env = None
   pip = subprocess.run([python, '-m', 'pip', '--version'],
                        capture_output=True)
+  if pip.returncode != 0:
+    # A scoop Python keeps site-packages in scoop\persist and links it into
+    # the app folder. Over ssh, Windows runs an administrator elevated and
+    # does not let elevated programs follow that link (an "untrusted mount
+    # point", WinError 448), so pip seems missing. Use the real folder.
+    persist = ScoopSitePackages(python)
+    if persist:
+      env = dict(os.environ, PYTHONPATH=persist)
+      pip = subprocess.run([python, '-m', 'pip', '--version'],
+                           capture_output=True, env=env)
   if pip.returncode != 0:
     Report('websockets', python, 'skipped, pip is missing; needed only '
            'for Codex', dry)
     return
   if not dry:
+    # --user puts it in %APPDATA% (~/.local on Linux), which is no link.
     run = subprocess.run([python, '-m', 'pip', 'install', '--user', '--quiet',
                           'websockets>=14.2,<17'], capture_output=True,
-                         text=True)
+                         text=True, env=env)
     if run.returncode != 0:
       Report('websockets', python, f'pip failed:\n{run.stderr.strip()}', dry)
       return
